@@ -1,0 +1,9 @@
+@import './fonts.css';
+@import 'tailwindcss' source(none);
+@source '../**/*.{js,ts,jsx,tsx}';
+
+/* 與 ntulissa.com 相同的基底：16px、深色背景 */
+@layer base {
+  html { font-size: 16px; }
+  body { background: #090909; color: #e8e8e8; }
+}
