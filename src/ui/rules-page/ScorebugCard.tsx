@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import imgBuilding from "@/imports/rules/Building.svg?url";
+import { BLUE, DARK, HT, RED, delaFont, zhFont } from "./shared";
+
+/**
+ * 左卡：比賽規則 Scorebug
+ * ─────────────────────────────────────────────────────────────
+ * ● 一個轉播計分板（Scorebug），上面每個元素都代表一條規則。
+ * ● 滑鼠移到元素上（手機：點一下；鍵盤：Tab）→ 下方紅色說明列換成那條規則，其他元素變淡。
+ * ● 底部 Switch 切換「小組／次輪」，標題、計時器與說明跟著換。
+ * ● 計分板用 em 排版，整塊依卡片寬度等比例縮放（寬度 = 50em）。
+ */
+
+// ══════════════════════════════════════════════════════════════════
+// ✏️ 手動調整區
+// ══════════════════════════════════════════════════════════════════
+
+// ── 兩種賽制：Switch 上的字、卡片標題、計時器顯示、會變的說明 ──
+const STAGES = {
+  group: {
+    switchLabel: "小組",
+    title: "小組賽",
+    clock: "15:00",
+    clockRule: "每節 15 分鐘，全場共 30 分鐘",
+    scoreRule: "小組賽共 9 場",
+  },
+  next: {
+    switchLabel: "次輪",
+    title: "次輪賽",
+    clock: "12:30",
+    clockRule: "每節 12 分 30 秒，全場共 25 分鐘",
+    scoreRule: "次輪賽共 4 場",
+  },
+} as const;
+
+// ── 兩種賽制都一樣的說明（key 對應計分板上的元素）──
+const RULES = {
+  periods: "每場比賽兩節",                         // 1ST（沒有 hover 時也顯示這句）
+  halftime: "中場休息 1 分鐘",                      // HT 小圓點
+  second: "下半場最後兩分鐘停錶",                   // 2ND
+  timeouts: "上下半場每隊各 2 次暫停，每次 1 分鐘", // 下方左右的暫停燈號
+  brand: "賽後裁判休息 2 分鐘，下組對決隊伍熱身",  // BATTLE LA.
+};
+
+const SCORE = { away: "50", home: "50" }; // 計分板上的比數（裝飾用）
+const TIMEOUT_LIGHTS = [true, false];     // 暫停燈號：true＝實心，false＝空心（由外往內）
+const LEAVE_DELAY = 120;                  // 滑鼠離開後幾毫秒才換回預設文字（在元素間移動時不會閃）
+// ══════════════════════════════════════════════════════════════════
+
+type StageKey = keyof typeof STAGES;
+type Spot = "clock" | "score" | "periods" | "halftime" | "second" | "timeouts" | "brand";
+
+export default function ScorebugCard() {
+  const [stageKey, setStageKey] = useState<StageKey>("group");
+  const [active, setActive] = useState<Spot | null>(null);
+  const leaveTimer = useRef<number>();
+  const stage = STAGES[stageKey];
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+
+  const enter = (s: Spot) => {
+    window.clearTimeout(leaveTimer.current);
+    setActive(s);
+  };
+  const leave = () => {
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => setActive(null), LEAVE_DELAY);
+  };
+
+  const ruleText =
+    active === "clock" ? stage.clockRule
+    : active === "score" ? stage.scoreRule
+    : active ? RULES[active]
+    : RULES.periods;
+
+  const hot = { active, enter, leave };
+
+  return (
+    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[6.5%] pt-10 sm:pt-14 pb-8 sm:pb-10">
+      <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.6rem, 2.5vw, 2.6rem)", letterSpacing: "0.2em", paddingLeft: "0.2em" }}>
+        {stage.title}
+      </h2>
+
+      {/* ── Scorebug ＋ 說明列（em 等比例縮放）── */}
+      <div className="w-full" style={{ containerType: "inline-size" }}>
+        <div className="select-none" style={{ fontSize: "calc(100cqw / 50)", fontFamily: delaFont, marginTop: "5.2em" }}>
+          <div className="relative w-[50em] bg-white" style={{ height: "13.6em", borderRadius: "0.8em", boxShadow: "0 0.8em 2.4em rgba(0,0,0,0.5)" }}>
+            {/* 上層白條（陰影落在下層） */}
+            <div className="absolute inset-x-0 top-0 bg-white" style={{ height: "10.4em", borderRadius: "0.8em", boxShadow: "0 0.25em 0.5em rgba(0,0,0,0.3)" }} />
+
+            {/* AWAY：直排字＋藍色比分 */}
+            <Hot {...hot} spot="score" label={`客隊比分：${stage.scoreRule}`} className="left-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
+              <span className="absolute left-0 top-0 flex h-full items-center justify-center" style={{ width: "4.1em" }}>
+                <span className="block -rotate-90 whitespace-nowrap" style={{ color: BLUE, fontSize: "2.3em", letterSpacing: "0.02em" }}>AWAY</span>
+              </span>
+              <TeamPill side="away" score={SCORE.away} />
+            </Hot>
+
+            {/* HOME：紅色比分＋直排字 */}
+            <Hot {...hot} spot="score" label={`主隊比分：${stage.scoreRule}`} className="right-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
+              <TeamPill side="home" score={SCORE.home} />
+              <span className="absolute right-0 top-0 flex h-full items-center justify-center" style={{ width: "4.1em" }}>
+                <span className="block rotate-90 whitespace-nowrap" style={{ color: RED, fontSize: "2.3em", letterSpacing: "0.02em" }}>HOME</span>
+              </span>
+            </Hot>
+
+            {/* 中央：計時器＋節次 */}
+            <div
+              className="absolute left-1/2 -translate-x-1/2 bg-white"
+              style={{ top: "0.45em", width: "13.4em", height: "10.3em", borderRadius: "0.7em", boxShadow: "0 0.3em 0.9em rgba(0,0,0,0.38)" }}
+            >
+              <Hot {...hot} spot="clock" label={`比賽時間：${stage.clockRule}`} className="inset-x-0 top-0 flex items-center justify-center" style={{ height: "6.6em" }}>
+                <span key={stage.clock} className="rules-swap tabular-nums text-black" style={{ fontSize: "2.5em", letterSpacing: "0.04em", lineHeight: 1 }}>
+                  {stage.clock}
+                </span>
+              </Hot>
+              <Hot {...hot} spot="periods" label={RULES.periods} className="flex items-center justify-center text-white" style={{ left: "0.75em", top: "6.95em", width: "4.2em", height: "1.75em", background: RED, borderRadius: "0.3em" }}>
+                <span style={{ fontSize: "0.95em" }}>1ST</span>
+              </Hot>
+              {/* HT：虛線＋小圓點 */}
+              <span className="pointer-events-none absolute border-t-[0.1em] border-dashed border-black/70" style={{ left: "5.05em", right: "5.05em", top: "7.82em" }} />
+              <Hot {...hot} spot="halftime" label={RULES.halftime} className="flex items-center justify-center rounded-full text-white" style={{ left: "50%", top: "7.82em", width: "1.15em", height: "1.15em", marginLeft: "-0.575em", marginTop: "-0.575em", background: HT }}>
+                <span style={{ fontSize: "0.38em" }}>HT</span>
+              </Hot>
+              <Hot {...hot} spot="second" label={RULES.second} className="flex items-center justify-center text-white" style={{ right: "0.75em", top: "6.95em", width: "4.2em", height: "1.75em", background: BLUE, borderRadius: "0.3em" }}>
+                <span style={{ fontSize: "0.95em" }}>2ND</span>
+              </Hot>
+            </div>
+
+            {/* 下層：暫停燈號（左右）＋ BATTLE LA. */}
+            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex items-center" style={{ left: "0.8em", top: "10.75em", height: "1.4em", gap: "0.45em" }}>
+              {TIMEOUT_LIGHTS.map((on, i) => <TimeoutLight key={i} on={on} />)}
+            </Hot>
+            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex flex-row-reverse items-center" style={{ right: "0.8em", top: "10.75em", height: "1.4em", gap: "0.45em" }}>
+              {TIMEOUT_LIGHTS.map((on, i) => <TimeoutLight key={i} on={on} />)}
+            </Hot>
+            <Hot {...hot} spot="brand" label={RULES.brand} className="left-1/2 -translate-x-1/2 flex items-center justify-center text-black" style={{ top: "11.6em", height: "1.8em", padding: "0 0.6em" }}>
+              <span className="whitespace-nowrap" style={{ fontSize: "1.2em", letterSpacing: "0.14em" }}>BATTLE LA.</span>
+            </Hot>
+          </div>
+
+          {/* ── 說明列（紅框）── */}
+          <div
+            id="scorebug-rule"
+            aria-live="polite"
+            className="flex items-center justify-center overflow-hidden text-center text-white"
+            style={{ marginTop: "5.4em", minHeight: "3.8em", padding: "0.4em 1em", background: RED, borderRadius: "0.5em" }}
+          >
+            <span key={ruleText} className="rules-swap" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "1.85em", letterSpacing: "0.16em", lineHeight: 1.35 }}>
+              {ruleText}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 小組／次輪 Switch ── */}
+      <div role="group" aria-label="切換賽制" className="mt-auto pt-10 sm:pt-14">
+        <div className="inline-flex rounded-full border-2 border-white p-[3px]">
+          {(Object.keys(STAGES) as StageKey[]).map((k) => {
+            const on = k === stageKey;
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setStageKey(k)}
+                className={`rounded-full px-[1.15em] py-[0.35em] transition-colors duration-200 ${on ? "bg-white text-black" : "text-white hover:text-white/70"}`}
+                style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.1em" }}
+              >
+                {STAGES[k].switchLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes rulesSwap { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
+        .rules-swap { display: inline-block; animation: rulesSwap 0.25s ease-out; }
+        @media (prefers-reduced-motion: reduce) { .rules-swap { animation: none; } }
+      `}</style>
+    </section>
+  );
+}
+
+type HotProps = {
+  spot: Spot;
+  label: string;
+  active: Spot | null;
+  enter: (s: Spot) => void;
+  leave: () => void;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+};
+
+/** 可 hover／點擊／Tab 的計分板元素；有別的元素在 hover 時自己變淡 */
+function Hot({ spot, label, active, enter, leave, className = "", style, children }: HotProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby="scorebug-rule"
+      onMouseEnter={() => enter(spot)}
+      onMouseLeave={leave}
+      onFocus={() => enter(spot)}
+      onBlur={leave}
+      onClick={() => enter(spot)}
+      className={`absolute cursor-pointer outline-none transition-opacity duration-200 focus-visible:ring-[0.15em] focus-visible:ring-black/60 ${className}`}
+      style={{ opacity: active && active !== spot ? 0.35 : 1, ...style }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** 比分膠囊：AWAY 藍（左圓角）、HOME 紅（右圓角）；伸到中央計時器底下 */
+function TeamPill({ side, score }: { side: "away" | "home"; score: string }) {
+  const away = side === "away";
+  return (
+    <span
+      className={`absolute flex items-center ${away ? "flex-row" : "flex-row-reverse"}`}
+      style={{
+        [away ? "left" : "right"]: "4.1em",
+        top: "1.1em",
+        width: "15.4em",
+        height: "8.3em",
+        borderRadius: away ? "4.15em 0 0 4.15em" : "0 4.15em 4.15em 0",
+        background: away ? "linear-gradient(90deg, #4187D9 0%, #536CA4 100%)" : "linear-gradient(90deg, #7E526A 0%, #AA3E3A 100%)",
+        padding: away ? "0 0 0 1.6em" : "0 1.6em 0 0",
+        gap: "1.7em",
+      }}
+    >
+      <img src={imgBuilding} alt="" draggable={false} style={{ width: "4em", height: "auto" }} />
+      <span className="text-white tabular-nums" style={{ fontSize: "2.7em", letterSpacing: "0.06em", lineHeight: 1 }}>{score}</span>
+    </span>
+  );
+}
+
+/** 暫停燈號：實心＝深色長條，空心＝外框 */
+function TimeoutLight({ on }: { on: boolean }) {
+  return (
+    <span
+      className="block rounded-full"
+      style={{ width: "4.3em", height: "0.5em", background: on ? DARK : "transparent", border: `0.12em solid ${DARK}` }}
+    />
+  );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import imgLogo from "@/imports/home-page/Logo 2026.svg?url";
+import imgLogo from "@/imports/home-page/Header Logo 2026.svg?url";
 
 /**
  * 全站 Header：左邊 Logo、右邊四個導覽標籤
@@ -12,11 +12,12 @@ import imgLogo from "@/imports/home-page/Logo 2026.svg?url";
 // ══════════════════════════════════════════════════════════════════
 
 // ── 導覽標籤：改 label 就是改文字，href 是點下去要去的地方 ──
+// 「/rules」是獨立頁面；「/#xxx」是首頁上的區塊（從其他頁面點也會回到首頁）
 const NAV_ITEMS = [
-  { label: "關於我們", href: "#about" },
-  { label: "完整比分", href: "#scores" },
-  { label: "賽制規則", href: "#rules" },
-  { label: "場館交通", href: "#venue" },
+  { label: "關於我們", href: "/#about" },
+  { label: "完整比分", href: "/#scores" },
+  { label: "賽制規劃", href: "/rules" },
+  { label: "場館交通", href: "/#venue" },
 ];
 
 // ── Logo：寬度（px），高度等比例縮放 ──
@@ -58,7 +59,7 @@ export default function Header() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
       <div className="min-h-[80px] flex items-center justify-between border-b border-white/25">
         {/* ── Logo ── */}
-        <a href="#" className="flex items-center shrink-0" aria-label="Battle LA. 2026 首頁">
+        <a href="/" className="flex items-center shrink-0" aria-label="Battle LA. 2026 首頁">
           <img
             src={imgLogo}
             alt="Battle LA. 2026"

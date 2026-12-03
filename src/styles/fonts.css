@@ -25,3 +25,17 @@
   font-style: normal;
   font-display: swap;
 }
+/* ────────────────────────────────────────────────────────────────
+   Dela Gothic One（賽制規則頁的標題、計分板）
+   ─ 放在 public/fonts/，網址從根目錄開始寫（/fonts/...），Vite 不會再處理。
+   ─ 原始 TTF 留在專案根目錄 fonts-src/（不會被部署）；要重新轉檔用 fontTools：
+       f = TTFont('fonts-src/DelaGothicOne-Regular.ttf'); f.flavor = 'woff2'; f.save(...)
+   ─ ⚠️ 這套是日文字體，少數繁中字（例如「錶」）沒有，會自動改用後面的備用字體。
+   ──────────────────────────────────────────────────────────────── */
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('/fonts/DelaGothicOne-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

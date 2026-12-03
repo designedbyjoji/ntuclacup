@@ -1,5 +1,15 @@
 import { createRoot } from "react-dom/client";
 import HomePage from "./ui/home-page/HomePage";
+import RulesPage from "./ui/rules-page/RulesPage";
 import "./styles/index.css";
 
-createRoot(document.getElementById("root")!).render(<HomePage />);
+// 簡易路由：依網址路徑決定要顯示哪一頁（新增頁面就在這裡加一行）
+// Vercel 上由 vercel.json 的 rewrites 把所有路徑都導回 index.html
+const PAGES: Record<string, () => JSX.Element> = {
+  "/rules": RulesPage,
+};
+
+const path = window.location.pathname.replace(/\/+$/, "") || "/";
+const Page = PAGES[path] ?? HomePage;
+
+createRoot(document.getElementById("root")!).render(<Page />);

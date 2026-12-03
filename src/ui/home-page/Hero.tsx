@@ -24,7 +24,7 @@ import imgPresents from "@/imports/home-page/Presents.svg?url";            // �
 // ── 按鈕連結 ──
 const LINKS = {
   about: "#about", // 「關於我們」
-  rules: "#rules", // 「賽制規則」
+  rules: "/rules", // 「賽制規則」（獨立頁面）
 };
 
 // ── 要捲多長才全部出現（單位：螢幕高度）。數字越大＝出現得越慢 ──
