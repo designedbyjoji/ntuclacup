@@ -7,7 +7,9 @@ import { useLang } from "@/i18n";
  * 左卡：比賽規則 Scorebug
  * ─────────────────────────────────────────────────────────────
  * ● 一個轉播計分板（Scorebug），上面每個元素都代表一條規則。
- * ● 滑鼠移到元素上（手機：點一下；鍵盤：Tab）→ 下方紅色說明列換成那條規則，其他元素變淡。
+ * ● 電腦：滑鼠移到元素上（鍵盤：Tab）→ 下方紅色說明列換成那條規則，其他元素變暗。
+ * ● 手機／平板（螢幕 < 1024px 或觸控裝置）：自動輪播每一條規則，說明列下方有進度點；
+ *   點計分板上的元素可直接跳到那條。卡片捲出畫面時暫停。
  * ● 底部 Switch 切換「小組／次輪」，標題、計時器與說明跟著換。
  * ● 計分板用 em 排版，整塊依卡片寬度等比例縮放（寬度 = 50em）。
  */
@@ -59,6 +61,11 @@ const TIMEOUT_LIGHTS = [true, false];     // 暫停燈號：true＝實心，fals
 const DIM = 0.35;                         // hover 時其他元素剩多少亮度（0＝全黑，1＝不變暗）
 const LEAVE_DELAY = 120;                  // 滑鼠離開後幾毫秒才換回預設文字（在元素間移動時不會閃）
 const SWITCH_MS = 320;                    // 小組／次輪 Switch 滑塊動畫時間（毫秒）
+
+// ── 手機自動輪播 ──
+const AUTO_QUERY = "(max-width: 1023px), (hover: none)"; // 符合這個條件就輪播（手機、平板、觸控螢幕）
+const AUTO_MS = 3200;                                       // 每條規則停留幾毫秒
+const AUTO_ORDER: Spot[] = ["periods", "clock", "halftime", "second", "timeouts", "brand", "score"]; // 輪播順序
 // ══════════════════════════════════════════════════════════════════
 
 type StageKey = keyof typeof STAGES;
@@ -68,6 +75,10 @@ export default function ScorebugCard() {
   const [stageKey, setStageKey] = useState<StageKey>("group");
   const [active, setActive] = useState<Spot | null>(null);
   const leaveTimer = useRef<number>();
+  const cardRef = useRef<HTMLElement>(null);
+  const auto = useMediaQuery(AUTO_QUERY);
+  const [cycle, setCycle] = useState({ i: 0, n: 0 }); // i＝目前第幾條；n 每次跳轉都 +1，用來重新計時
+  const [visible, setVisible] = useState(false);
   const { lang } = useLang();
   const en = lang === "en";
   const clock = STAGES[stageKey].clock;
@@ -77,25 +88,49 @@ export default function ScorebugCard() {
 
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
 
+  // 輪播：卡片在畫面上才跑
+  useEffect(() => {
+    if (!auto) return;
+    const el = cardRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [auto]);
+
+  useEffect(() => {
+    if (!auto || !visible) return;
+    const t = window.setTimeout(() => setCycle((c) => ({ i: (c.i + 1) % AUTO_ORDER.length, n: c.n + 1 })), AUTO_MS);
+    return () => window.clearTimeout(t);
+  }, [auto, visible, cycle]);
+
   const enter = (s: Spot) => {
     window.clearTimeout(leaveTimer.current);
+    if (auto) {
+      // 輪播中點了某個元素：直接跳到那條，並重新計時
+      setCycle((c) => ({ i: AUTO_ORDER.indexOf(s), n: c.n + 1 }));
+      return;
+    }
     setActive(s);
   };
   const leave = () => {
+    if (auto) return;
     window.clearTimeout(leaveTimer.current);
     leaveTimer.current = window.setTimeout(() => setActive(null), LEAVE_DELAY);
   };
 
+  const shown: Spot | null = auto ? AUTO_ORDER[cycle.i] : active; // 目前亮起的元素
+
   const ruleText =
-    active === "clock" ? stage.clockRule
-    : active === "score" ? stage.scoreRule
-    : active ? rules[active]
+    shown === "clock" ? stage.clockRule
+    : shown === "score" ? stage.scoreRule
+    : shown ? rules[shown]
     : rules.periods;
 
-  const hot = { active, enter, leave };
+  const hot = { active: shown, enter, leave };
 
   return (
-    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[6.5%] pt-10 sm:pt-14 pb-8 sm:pb-10 lg:min-h-0 lg:pt-[clamp(1.25rem,5svh,3.5rem)] lg:pb-[clamp(1rem,3.5svh,2.5rem)]">
+    <section ref={cardRef} className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[6.5%] pt-10 sm:pt-14 pb-8 sm:pb-10 lg:min-h-0 lg:pt-[clamp(1.25rem,5svh,3.5rem)] lg:pb-[clamp(1rem,3.5svh,2.5rem)]">
       <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.4rem, min(2.5vw, 4.6svh), 2.6rem)", letterSpacing: en ? "0.06em" : "0.2em", paddingLeft: en ? "0.06em" : "0.2em" }}>
         {stage.title}
       </h2>
@@ -111,7 +146,7 @@ export default function ScorebugCard() {
             {/* 上層白條（陰影落在下層） */}
             <div className="absolute inset-x-0 top-0 bg-white" style={{ height: "10.4em", borderRadius: "0.8em", boxShadow: "0 0.25em 0.5em rgba(0,0,0,0.3)" }} />
             {/* 黑色遮罩：hover 任一元素時，白色底板變暗（被 hover 的元素在遮罩上面，維持原本亮度） */}
-            <BlackOverlay on={!!active} />
+            <BlackOverlay on={!!shown} />
 
             {/* AWAY：直排字＋藍色比分 */}
             <Hot {...hot} spot="score" spotRadius="0.8em 0 0 0.8em" label={`${a11y.away}${stage.scoreRule}`} className="left-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
@@ -134,7 +169,7 @@ export default function ScorebugCard() {
               className="absolute left-1/2 -translate-x-1/2 bg-white"
               style={{ top: "0.45em", width: "13.4em", height: "10.3em", borderRadius: "0.7em", boxShadow: "0 0.3em 0.9em rgba(0,0,0,0.38)" }}
             >
-              <BlackOverlay on={!!active} />
+              <BlackOverlay on={!!shown} />
               <Hot {...hot} spot="clock" spotRadius="0.7em 0.7em 0 0" label={`${a11y.clock}${stage.clockRule}`} className="inset-x-0 top-0 flex items-center justify-center" style={{ height: "6.6em" }}>
                 <span key={clock} className="rules-swap tabular-nums text-black" style={{ fontSize: "2.5em", letterSpacing: "0.04em", lineHeight: 1 }}>
                   {clock}
@@ -145,8 +180,8 @@ export default function ScorebugCard() {
               </Hot>
               {/* HT：虛線＋小圓點 */}
               <span className="pointer-events-none absolute border-t-[0.1em] border-dashed border-black/70" style={{ left: "5.05em", right: "5.05em", top: "7.82em" }} />
-              <Hot {...hot} spot="halftime" label={rules.halftime} className="flex items-center justify-center rounded-full text-white" style={{ left: "50%", top: "7.82em", width: "1.15em", height: "1.15em", marginLeft: "-0.575em", marginTop: "-0.575em", background: HT }}>
-                <span style={{ fontSize: "0.38em" }}>HT</span>
+              <Hot {...hot} spot="halftime" label={rules.halftime} className="flex items-center justify-center rounded-full text-white" style={{ left: "50%", top: "7.82em", width: "1.6em", height: "1.6em", marginLeft: "-0.8em", marginTop: "-0.8em", background: HT }}>
+                <span style={{ fontSize: "0.55em" }}>HT</span>
               </Hot>
               <Hot {...hot} spot="second" label={rules.second} className="flex items-center justify-center text-white" style={{ right: "0.75em", top: "6.95em", width: "4.2em", height: "1.75em", background: BLUE, borderRadius: "0.3em" }}>
                 <span style={{ fontSize: "0.95em" }}>2ND</span>
@@ -165,16 +200,40 @@ export default function ScorebugCard() {
             </Hot>
           </div>
 
-          {/* ── 說明列（紅框）── */}
+          {/* ── 說明列（紅框）＋ 輪播進度點 ── */}
+          <div className="relative">
           <div
             id="scorebug-rule"
-            aria-live="polite"
+            aria-live={auto ? "off" : "polite"}
             className="flex items-center justify-center overflow-hidden text-center text-white"
             style={{ marginTop: "5.4em", minHeight: "3.8em", padding: "0.4em 1em", background: RED, borderRadius: "0.5em" }}
           >
             <span key={ruleText} className="rules-swap" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: en ? "1.6em" : "1.85em", letterSpacing: en ? "0.03em" : "0.16em", lineHeight: 1.35 }}>
               {ruleText}
             </span>
+          </div>
+          {auto && (
+            <div aria-hidden className="absolute left-0 right-0 flex justify-center" style={{ top: "100%", marginTop: "1.6em", gap: "0.8em" }}>
+              {AUTO_ORDER.map((s, i) => {
+                const on = i === cycle.i;
+                return (
+                  <span
+                    key={s}
+                    className="relative block overflow-hidden rounded-full bg-white/30 transition-[width] duration-300"
+                    style={{ height: "0.9em", width: on ? "4em" : "0.9em" }}
+                  >
+                    {on && (
+                      <span
+                        key={cycle.n}
+                        className="rules-progress absolute inset-y-0 left-0 rounded-full bg-white"
+                        style={{ animationDuration: `${AUTO_MS}ms`, animationPlayState: visible ? "running" : "paused" }}
+                      />
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
           </div>
         </div>
       </div>
@@ -216,6 +275,8 @@ export default function ScorebugCard() {
       <style>{`
         @keyframes rulesSwap { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
         .rules-swap { display: inline-block; animation: rulesSwap 0.25s ease-out; }
+        @keyframes rulesProgress { from { width: 0; } to { width: 100%; } }
+        .rules-progress { animation-name: rulesProgress; animation-timing-function: linear; animation-fill-mode: forwards; }
         @media (prefers-reduced-motion: reduce) { .rules-swap { animation: none; } .rules-switch-thumb { transition: none !important; } }
       `}</style>
     </section>
@@ -260,6 +321,19 @@ function Hot({ spot, label, active, enter, leave, className = "", style, spotRad
       {children}
     </button>
   );
+}
+
+/** 媒體查詢（例如是不是手機寬度），視窗改變時自動更新 */
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setMatches(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [query]);
+  return matches;
 }
 
 /** 黑色遮罩：蓋住白色底板（圓角跟著外框），亮度與 DIM 一致 */

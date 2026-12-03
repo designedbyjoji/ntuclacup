@@ -28,7 +28,7 @@ const TEXT = {
     first: ["Group winners", "advance"],
     second: ["Best runner-up", "by point diff."],
     plusMinusHint: "Point differential = points scored − points allowed",
-    last: ["Last place in", "each group out"],
+    last: ["Last place in", "each group eliminated"],
   },
 };
 
