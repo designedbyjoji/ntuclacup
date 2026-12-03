@@ -3,6 +3,7 @@ import HomePage from "./ui/home-page/HomePage";
 import RulesPage from "./ui/rules-page/RulesPage";
 import ScoresPage from "./ui/scores-page/ScoresPage";
 import VenuePage from "./ui/venue-page/VenuePage";
+import { LangProvider } from "./i18n";
 import "./styles/index.css";
 
 // 簡易路由：依網址路徑決定要顯示哪一頁（新增頁面就在這裡加一行）
@@ -16,4 +17,8 @@ const PAGES: Record<string, () => JSX.Element> = {
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
 const Page = PAGES[path] ?? HomePage;
 
-createRoot(document.getElementById("root")!).render(<Page />);
+createRoot(document.getElementById("root")!).render(
+  <LangProvider>
+    <Page />
+  </LangProvider>,
+);

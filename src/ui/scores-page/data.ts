@@ -4,7 +4,10 @@
  * 比賽打完後，在那場比賽填上 score: { away: 客隊分數, home: 主隊分數 }，
  * 卡片就會從「時間」換成比分，右邊戰績表（W / L / +/-）也會自動算好。
  * 次輪的隊伍抽籤後，直接把 away / home 改成隊名即可。
+ * 英文版：隊名、場地照下面 TEAM_EN、COURT_EN 對照表翻譯（沒寫在表裡的隊名就直接顯示中文）。
  */
+
+import type { Lang } from "@/i18n";
 
 // ══════════════════════════════════════════════════════════════════
 // ✏️ 手動調整區
@@ -50,12 +53,36 @@ export const MATCHES: Match[] = [
 ];
 
 // ── 卡片中間白色標籤的文字 ──
+// 中文版：中文＋英文標記（小組賽 Group B、四強賽 G1、冠亞賽 Final）
+// 英文版：只顯示英文（Group B、Semifinal G1、Final、3rd Place）
 export const STAGE_LABEL = {
-  group: { zh: "小組賽", en: "Group" }, // 後面接組別：小組賽 Group B
-  semi: { zh: "四強賽", en: "" },        // 後面接場次：四強賽 G1
+  group: { zh: "小組賽", en: "Group" },     // 後面接組別
+  semi: { zh: "四強賽", en: "Semifinal" },  // 後面接場次（G1、G2）
   final: { zh: "冠亞賽", en: "Final" },
   third: { zh: "季殿賽", en: "3rd Place" },
 } as const;
+
+// ── 英文版的隊名：左邊照抄 GROUPS／MATCHES 裡的中文，右邊填英文 ──
+// 還沒有正式英文隊名的先不寫，英文版會直接顯示中文
+export const TEAM_EN: Record<string, string> = {
+  // 例如："日文圖資": "J-LIS",
+  "抽籤決定": "TBD (Draw)",
+  "四強賽 G1 勝方": "Winner of G1",
+  "四強賽 G2 勝方": "Winner of G2",
+  "四強賽 G1 敗方": "Loser of G1",
+  "四強賽 G2 敗方": "Loser of G2",
+};
+
+// ── 英文版的場地名稱 ──
+export const COURT_EN: Record<Match["court"], string> = {
+  "場地甲": "Court A",
+  "場地乙": "Court B",
+};
+
+/** 依語言顯示隊名 */
+export const teamName = (name: string, lang: Lang) => (lang === "en" ? TEAM_EN[name] ?? name : name);
+/** 依語言顯示場地 */
+export const courtName = (court: Match["court"], lang: Lang) => (lang === "en" ? COURT_EN[court] : court);
 // ══════════════════════════════════════════════════════════════════
 
 export type StandingRow = { team: string; w: number; l: number; diff: number };

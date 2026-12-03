@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
+import { useLang, usePageTitle } from "@/i18n";
+import { BRAND, pageTitle } from "../general/brand";
+import { PresentsLink } from "../general/PresentsLink";
 import Header from "../general/Header";
 import PageBackground from "../general/PageBackground";
 import MatchCard from "./MatchCard";
 import StandingsCard from "./StandingsCard";
 import { MATCHES } from "./data";
 import { delaFont } from "../rules-page/shared";
-import imgLogo from "@/imports/home-page/Logo 2026.svg?url";
-import imgPresents from "@/imports/home-page/Presents.svg?url";
 
 /**
  * 「完整比分」獨立頁面（/scores）
@@ -20,19 +21,19 @@ import imgPresents from "@/imports/home-page/Presents.svg?url";
 // ══════════════════════════════════════════════════════════════════
 // ✏️ 手動調整區
 // ══════════════════════════════════════════════════════════════════
-const PAGE_TITLE = "完整比分｜Battle LA. 2026 臺大文學院籃球邀請賽";
-const TITLE = "完整比分";
+const TEXT = {
+  zh: { title: "完整比分", list: "賽程與比分" },
+  en: { title: "SCORES", list: "Schedule and scores" },
+};
 const BG_DARKEN = 0.72; // 背景插畫壓暗程度（0~1；越大越暗）
-const HOST = "Presented by NTU J-LIS Men's Basketball 臺大日文圖資男籃";
-const LOGO_ALT = "Battle LA. 臺大文學院籃球邀請賽";
 // ══════════════════════════════════════════════════════════════════
 
 export default function ScoresPage() {
   const listRef = useRef<HTMLOListElement>(null);
-
-  useEffect(() => {
-    document.title = PAGE_TITLE;
-  }, []);
+  const { lang } = useLang();
+  const t = TEXT[lang];
+  const brand = BRAND[lang];
+  usePageTitle({ zh: pageTitle("zh", TEXT.zh.title), en: pageTitle("en", "Scores") });
 
   // 電腦版：清單在欄內捲動 → 一進頁就捲到第一場還沒填比分的比賽
   useEffect(() => {
@@ -52,14 +53,14 @@ export default function ScoresPage() {
 
         <div className="relative w-full max-w-[1400px] mx-auto px-4 sm:px-6 pt-32 sm:pt-40 pb-8 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pt-[calc(80px+clamp(1rem,4svh,3rem))] lg:pb-[clamp(1rem,3svh,2rem)]">
           <h1 className="text-white" style={{ fontFamily: delaFont, fontSize: "clamp(2rem, min(4.3vw, 7.5svh), 4.4rem)", letterSpacing: "0.04em", lineHeight: 1.2 }}>
-            {TITLE}
+            {t.title}
           </h1>
 
           <div className="mt-8 sm:mt-12 grid gap-6 lg:mt-[clamp(1rem,3.5svh,3rem)] lg:min-h-0 lg:flex-1 lg:gap-8 lg:grid-cols-[1.1fr_1fr]">
             {/* ── 左：賽程 ── */}
             <ol
               ref={listRef}
-              aria-label="賽程與比分"
+              aria-label={t.list}
               className="scores-list flex flex-col gap-5 lg:min-h-0 lg:overflow-y-auto lg:pr-1"
             >
               {MATCHES.map((m, i) => <MatchCard key={i} match={m} />)}
@@ -69,13 +70,13 @@ export default function ScoresPage() {
             <div className="grid gap-6 lg:min-h-0 lg:grid-rows-[2.2fr_1fr] lg:gap-8">
               <StandingsCard />
               <div className="flex items-center justify-center rounded-[1.75rem] bg-black px-8 py-10 lg:min-h-0 lg:py-0">
-                <img src={imgLogo} alt={LOGO_ALT} draggable={false} className="block h-auto max-h-[70%] w-[min(62%,360px)] select-none object-contain" />
+                <img src={brand.logo} alt={brand.name} draggable={false} className="block h-auto max-h-[70%] w-[min(62%,360px)] select-none object-contain" />
               </div>
             </div>
           </div>
 
           <div className="mt-12 lg:mt-[clamp(0.75rem,2.5svh,2rem)]">
-            <img src={imgPresents} alt={HOST} draggable={false} className="block h-auto select-none" style={{ width: "clamp(140px, min(13vw, 22svh), 220px)" }} />
+            <PresentsLink src={brand.presents} alt={brand.host} style={{ width: "clamp(140px, min(13vw, 22svh), 220px)" }} />
           </div>
         </div>
       </main>

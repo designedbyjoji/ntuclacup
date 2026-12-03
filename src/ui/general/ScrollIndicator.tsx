@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ArrowDown } from "lucide-react";
+import { useLang } from "@/i18n";
 
 /**
  * 「往下繼續探索」捲動提示（樣式同 ntulissa.com 的 ScrollIndicator）
@@ -10,8 +11,8 @@ import { ArrowDown } from "lucide-react";
  *   style  ：額外樣式，例如跟著捲動淡出
  */
 
-const LABEL = ""; // 畫面上顯示的文字（留空＝只顯示箭頭）
-const A11Y_LABEL = LABEL || "往下繼續探索"; // 給螢幕閱讀器念的名稱（畫面不顯示文字時也要有）
+const LABEL = { zh: "", en: "" }; // 畫面上顯示的文字（留空＝只顯示箭頭）
+const A11Y_LABEL = { zh: "往下繼續探索", en: "Scroll to explore" }; // 給螢幕閱讀器念的名稱（畫面不顯示文字時也要有）
 const TRACKING = "0.3em";
 
 export default function ScrollIndicator({
@@ -25,11 +26,13 @@ export default function ScrollIndicator({
   className?: string;
   style?: CSSProperties;
 }) {
+  const { lang } = useLang();
+  const label = LABEL[lang];
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={A11Y_LABEL}
+      aria-label={label || A11Y_LABEL[lang]}
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       className={`flex flex-col items-center gap-2 ${hidden ? "pointer-events-none" : ""} ${className}`}
@@ -54,7 +57,7 @@ export default function ScrollIndicator({
       </span>
 
       {/* 文字告示（LABEL 留空就不顯示）*/}
-      {LABEL && <span
+      {label && <span
         className="text-white/70 whitespace-nowrap"
         style={{
           fontFamily: "'Noto Sans TC', sans-serif",
@@ -65,7 +68,7 @@ export default function ScrollIndicator({
           textShadow: "0 2px 10px rgba(0,0,0,0.6)",
         }}
       >
-        {LABEL}
+        {label}
       </span>}
     </button>
   );

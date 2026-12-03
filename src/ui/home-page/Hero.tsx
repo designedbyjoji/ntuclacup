@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import ScrollIndicator from "../general/ScrollIndicator";
 import imgBuilding from "@/imports/home-page/battleLA2026-building.svg?url";
 import imgLetters from "@/imports/home-page/battleLA2026-letters.svg?url"; // BATTLE LA 外框字（在建築後面）
 import imgHoops from "@/imports/home-page/battleLA2026-hoops.svg?url";     // 籃框（在建築前面）
-import imgLogo from "@/imports/home-page/Logo 2026.svg?url";               // 中間主視覺 Logo
-import imgPresents from "@/imports/home-page/Presents.svg?url";            // 左下角 Presented by
+import { useLang } from "@/i18n";
+import { BRAND } from "../general/brand"; // 中間主視覺 Logo、左下角 Presented by（中英兩版圖檔在 brand.ts 換）
+import { PresentsLink } from "../general/PresentsLink";
 
 /**
  * 首頁 Hero：Battle LA. 2026 臺大文學院籃球邀請賽
  * ─────────────────────────────────────────────────────────────
  * ● 剛進入網頁：只有完整的建築插畫，沒有遮罩、沒有文字。
  * ● 往下滑：畫面先「釘住」不動，插畫慢慢縮小、露出兩側籃框，同時依序出現
- *     黑色漸層遮罩＋籃框與 BATTLE LA 外框字 → 主視覺 Logo → 日期 → 兩個按鈕＋左下角 Presented by
+ *     黑色漸層遮罩＋籃框與 BATTLE LA 外框字 → 主視覺 Logo → 日期 → 左下角 Presented by
+ * ● 這裡不放按鈕，各頁入口都在 Header。
  *   全部出現後再繼續往下捲，Hero 才會離開畫面。往回滑會倒著消失。
  * ● 字級、間距、按鈕樣式沿用 ntulissa.com 首頁的 Battle LA 那頁。
  */
@@ -20,11 +21,6 @@ import imgPresents from "@/imports/home-page/Presents.svg?url";            // �
 // ══════════════════════════════════════════════════════════════════
 // ✏️ 手動調整區
 // ══════════════════════════════════════════════════════════════════
-
-// ── 按鈕連結 ──
-const LINKS = {
-  rules: "/rules", // 「賽制規則」（獨立頁面）
-};
 
 // ── 要捲多長才全部出現（單位：螢幕高度）。數字越大＝出現得越慢 ──
 const REVEAL_SCREENS = 1;
@@ -36,7 +32,7 @@ const REVEAL = {
   extras: [0, 0.45],   // 籃框＋BATTLE LA 外框字
   title: [0.15, 0.55], // 中間主視覺 Logo
   info: [0.35, 0.75],  // 12/6 臺大醫體 點燃戰火
-  buttons: [0.5, 0.9], // 兩個按鈕＋左下角 Presented by
+  presents: [0.5, 0.9], // 左下角 Presented by
   hint: [0.25, 0.5],   // 「往下繼續探索」提示：這段期間淡出（剛進來時是顯示的）
 } as const;
 
@@ -49,24 +45,28 @@ const ROOF_GAP = 90;                       // 一開始屋頂頂端離畫面上�
 // ── 黑色漸層遮罩（完全出現時）：由上到下的黑色深淺（0~1；越大越暗）──
 const OVERLAY = { top: 0.8, middle: 0.5, bottom: 0.75 };
 
-// 按鈕列固定在「距離畫面底部」的高度。數字越大＝整塊內容越往上。
-const BUTTONS_FROM_BOTTOM = "clamp(7.5rem, 25svh, 18rem)";
+// 中間內容（Logo＋日期）放在畫面正中央；想微調上下就改這個（正數＝往下、負數＝往上）
+const CONTENT_OFFSET_Y = "0px";
 
 // ── 字級（clamp(手機最小, 隨螢幕寬度縮放, 大螢幕最大)）──
 const SIZE = {
   logo: "clamp(15rem, 36vw, 34rem)",         // 中間主視覺 Logo 寬度
   info: "clamp(0.8rem, 1.1vw, 1.1rem)",     // 12/6 臺大醫體 點燃戰火
-  button: "clamp(0.8rem, 1.05vw, 1.05rem)", // 按鈕
   presents: "clamp(150px, 13vw, 220px)",    // 左下角 Presented by 寬度
 };
 
-// ── 文字 ──
+// ── 文字（中／英）──
 const TEXT = {
-  title: "Battle LA.",
-  subtitle: "臺大文學院籃球邀請賽",
-  info: "12/6 18:00 臺大醫體 點燃戰火",
-  rules: "賽制規則",
-  host: "Presented by NTU J-LIS Men's Basketball 臺大日文圖資男籃",
+  zh: {
+    info: "12/6 18:00 臺大醫體 點燃戰火",
+    infoTracking: "0.18em",
+    art: "臺大醫學院體育館插畫",
+  },
+  en: {
+    info: "Dec 6 · 18:00 · NTU Medical Gym · TIP-OFF",
+    infoTracking: "0.14em",
+    art: "Illustration of the NTU College of Medicine Gymnasium",
+  },
 };
 // ══════════════════════════════════════════════════════════════════
 
@@ -86,27 +86,12 @@ function reveal([from, to]: readonly [number, number], rise = 16): CSSProperties
   };
 }
 
-// ── 白色實心 / 白框按鈕 ──
-function HeroButton({ href, children, outline, tabIndex }: { href: string; children: ReactNode; outline?: boolean; tabIndex?: number }) {
-  return (
-    <a
-      href={href}
-      tabIndex={tabIndex}
-      className={`inline-flex items-center justify-center gap-2 sm:gap-3 rounded-full px-4 sm:px-6 py-2 sm:py-2.5 active:scale-95 transition-all duration-200 group whitespace-nowrap ${
-        outline ? "border-2 border-white text-white hover:bg-white/10" : "bg-white text-black border-2 border-white hover:bg-white/90"
-      }`}
-      style={{ fontFamily: zhFont, fontWeight: 700, fontSize: SIZE.button, letterSpacing: "0.1em" }}
-    >
-      {children}
-      <ArrowRight strokeWidth={2.5} className="w-[1.3em] h-[1.3em] group-hover:translate-x-1 transition-transform duration-200" />
-    </a>
-  );
-}
-
 export default function Hero() {
+  const { lang } = useLang();
+  const t = TEXT[lang];
+  const brand = BRAND[lang];
   const sectionRef = useRef<HTMLElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
-  const [revealed, setRevealed] = useState(false); // 按鈕出現了沒（沒出現前點不到、Tab 也跳不進去）
   const [hintGone, setHintGone] = useState(false); // 「往下繼續探索」消失了沒
 
   // 點「往下繼續探索」：平滑捲到 Hero 全部出現的位置
@@ -136,7 +121,6 @@ export default function Hero() {
         zoom = Math.min(ZOOM_START.max, Math.max(ZOOM_START.min, fit));
       }
       el.style.setProperty("--zoom-start", zoom.toFixed(4));
-      setRevealed(p >= (REVEAL.buttons[0] + REVEAL.buttons[1]) / 2);
       setHintGone(p >= (REVEAL.hint[0] + REVEAL.hint[1]) / 2);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -178,7 +162,7 @@ export default function Hero() {
           <img src={imgLetters} alt="" draggable={false} className="absolute inset-0 w-full h-full" style={reveal(REVEAL.extras, 0)} />
           <img
             src={imgBuilding}
-            alt="臺大醫學院體育館插畫"
+            alt={t.art}
             draggable={false}
             className="absolute bottom-0 left-0 w-full"
             style={{ height: `${(819 / 914) * 100}%` }}
@@ -195,42 +179,36 @@ export default function Hero() {
         {/* ── 黑色漸層遮罩 ── */}
         <div className="absolute inset-0 pointer-events-none" style={{ background: overlayGradient, ...reveal(REVEAL.overlay, 0) }} />
 
-        {/* ── 中間文字與按鈕 ── */}
-        <div className="absolute inset-0 flex justify-center pt-24 sm:pt-28">
+        {/* ── 中間：主視覺 Logo＋日期 ── */}
+        <div className="absolute inset-0 flex items-center justify-center">
           <div
-            className="relative z-10 flex flex-col items-center text-center px-5 sm:px-8 self-end"
-            style={{ marginBottom: BUTTONS_FROM_BOTTOM }}
+            className="relative z-10 flex flex-col items-center text-center px-5 sm:px-8"
+            style={{ transform: `translateY(${CONTENT_OFFSET_Y})` }}
           >
             {/* 主視覺 Logo（取代原本的文字標題；文字留給螢幕閱讀器與 Google） */}
             <h1 style={reveal(REVEAL.title, 24)}>
               <img
-                src={imgLogo}
+                src={brand.logo}
                 alt=""
                 draggable={false}
                 className="block h-auto select-none"
                 style={{ width: SIZE.logo, filter: "drop-shadow(0 4px 24px rgba(0,0,0,0.6))" }}
               />
-              <span className="sr-only">{TEXT.title} {TEXT.subtitle}</span>
+              <span className="sr-only">{brand.name}</span>
             </h1>
             <p
-              className="text-white mt-10 sm:mt-[12vh] mb-6 sm:mb-8"
+              className="text-white mt-10 sm:mt-[12vh]"
               style={{
                 fontFamily: zhFont,
                 fontWeight: 700,
                 fontSize: SIZE.info,
-                letterSpacing: "0.18em",
+                letterSpacing: t.infoTracking,
                 textShadow: "0 2px 12px rgba(0,0,0,0.8)",
                 ...reveal(REVEAL.info),
               }}
             >
-              {TEXT.info}
+              {t.info}
             </p>
-            <div
-              className={`flex flex-row flex-wrap items-center justify-center gap-x-[clamp(1.25rem,5vw,5rem)] gap-y-3 ${revealed ? "" : "pointer-events-none"}`}
-              style={reveal(REVEAL.buttons)}
-            >
-              <HeroButton href={LINKS.rules} tabIndex={revealed ? undefined : -1} outline>{TEXT.rules}</HeroButton>
-            </div>
           </div>
         </div>
 
@@ -246,13 +224,7 @@ export default function Hero() {
         {/* ── 左下角：Presented by NTU J-LIS Men's Basketball ── */}
         <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pb-6 sm:pb-8">
-            <img
-              src={imgPresents}
-              alt={TEXT.host}
-              draggable={false}
-              className="block h-auto select-none"
-              style={{ width: SIZE.presents, ...reveal(REVEAL.buttons, 8) }}
-            />
+            <PresentsLink src={brand.presents} alt={brand.host} style={{ width: SIZE.presents, ...reveal(REVEAL.presents, 8) }} />
           </div>
         </div>
       </div>

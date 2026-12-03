@@ -1,6 +1,7 @@
 import imgBuilding from "@/imports/rules/Building.svg?url";
 import { BLUE, RED, delaFont, zhFont } from "../rules-page/shared";
-import { STAGE_LABEL, type Match } from "./data";
+import { STAGE_LABEL, courtName, teamName, type Match } from "./data";
+import { useLang } from "@/i18n";
 
 /**
  * 一張對戰卡：左客隊（AWAY）、中間時間／賽別／場地、右主隊（HOME）
@@ -17,20 +18,34 @@ const LOSER_OPACITY = 0.45;    // 比賽結束後輸球隊伍的亮度
 // ══════════════════════════════════════════════════════════════════
 
 export default function MatchCard({ match }: { match: Match }) {
+  const { lang } = useLang();
+  const en = lang === "en";
   const { score } = match;
   const awayLost = !!score && score.away < score.home;
   const homeLost = !!score && score.home < score.away;
   const label = STAGE_LABEL[match.stage];
-  const tag = match.stage === "group" ? `${label.en} ${match.group}` : match.code ?? label.en;
+  const away = teamName(match.away, lang);
+  const home = teamName(match.home, lang);
+  const court = courtName(match.court, lang);
+  // 中文版：「小組賽」＋「Group B」；四強賽後面接 G1（沒有英文字）
+  // 英文版：沒有中文，只顯示「Group B」「Semifinal G1」「Final」
+  const zhLabel = en ? "" : label.zh;
+  const tag =
+    match.stage === "group" ? `${label.en} ${match.group}`
+    : match.stage === "semi" ? [en ? label.en : "", match.code].filter(Boolean).join(" ")
+    : match.code ?? label.en;
+  const a11y = en
+    ? `${match.time} ${court}: ${tag}, ${away} (away) vs ${home} (home)${score ? `, score ${score.away}–${score.home}` : ""}`
+    : `${match.time} ${court}：${label.zh}${tag ? ` ${tag}` : ""}，${away}（客）對 ${home}（主）${score ? `，比分 ${score.away} 比 ${score.home}` : ""}`;
 
   return (
     <li className="[container-type:inline-size]">
       <article
         className="grid w-[44em] grid-cols-[13em_1fr_13em] items-center rounded-[1.4em] border-2 border-white/90 [font-size:calc(100cqw/44)]"
         style={{ height: "11.2em", padding: "0 0.6em" }}
-        aria-label={`${match.time} ${match.court}：${label.zh}${tag ? ` ${tag}` : ""}，${match.away}（客）對 ${match.home}（主）${score ? `，比分 ${score.away} 比 ${score.home}` : ""}`}
+        aria-label={a11y}
       >
-        <Team name={match.away} side="away" dim={awayLost} />
+        <Team name={away} side="away" dim={awayLost} />
 
         <div className="flex flex-col items-center text-white" style={{ gap: "0.9em" }}>
           {score ? (
@@ -43,15 +58,15 @@ export default function MatchCard({ match }: { match: Match }) {
             </span>
           )}
           <span className="flex items-baseline whitespace-nowrap bg-white text-black" style={{ gap: "0.4em", padding: "0.4em 0.9em", borderRadius: "0.35em", fontSize: "1.3em", lineHeight: 1.15 }}>
-            <span style={{ fontFamily: zhFont, fontWeight: 700 }}>{label.zh}</span>
+            {zhLabel && <span style={{ fontFamily: zhFont, fontWeight: 700 }}>{zhLabel}</span>}
             {tag && <span style={{ fontFamily: delaFont, letterSpacing: "0.02em" }}>{tag}</span>}
           </span>
-          <span style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.95em", letterSpacing: "0.12em", lineHeight: 1 }}>
-            @{match.court}
+          <span style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.95em", letterSpacing: en ? "0.06em" : "0.12em", lineHeight: 1 }}>
+            @{court}
           </span>
         </div>
 
-        <Team name={match.home} side="home" dim={homeLost} />
+        <Team name={home} side="home" dim={homeLost} />
       </article>
     </li>
   );
