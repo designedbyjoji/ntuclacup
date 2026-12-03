@@ -44,7 +44,9 @@ const RULES = {
 
 const SCORE = { away: "50", home: "50" }; // 計分板上的比數（裝飾用）
 const TIMEOUT_LIGHTS = [true, false];     // 暫停燈號：true＝實心，false＝空心（由外往內）
+const DIM = 0.35;                         // hover 時其他元素剩多少亮度（0＝全黑，1＝不變暗）
 const LEAVE_DELAY = 120;                  // 滑鼠離開後幾毫秒才換回預設文字（在元素間移動時不會閃）
+const SWITCH_MS = 320;                    // 小組／次輪 Switch 滑塊動畫時間（毫秒）
 // ══════════════════════════════════════════════════════════════════
 
 type StageKey = keyof typeof STAGES;
@@ -87,9 +89,11 @@ export default function ScorebugCard() {
           <div className="relative w-[50em] bg-white" style={{ height: "13.6em", borderRadius: "0.8em", boxShadow: "0 0.8em 2.4em rgba(0,0,0,0.5)" }}>
             {/* 上層白條（陰影落在下層） */}
             <div className="absolute inset-x-0 top-0 bg-white" style={{ height: "10.4em", borderRadius: "0.8em", boxShadow: "0 0.25em 0.5em rgba(0,0,0,0.3)" }} />
+            {/* 黑色遮罩：hover 任一元素時，白色底板變暗（被 hover 的元素在遮罩上面，維持原本亮度） */}
+            <BlackOverlay on={!!active} />
 
             {/* AWAY：直排字＋藍色比分 */}
-            <Hot {...hot} spot="score" label={`客隊比分：${stage.scoreRule}`} className="left-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
+            <Hot {...hot} spot="score" spotRadius="0.8em 0 0 0.8em" label={`客隊比分：${stage.scoreRule}`} className="left-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
               <span className="absolute left-0 top-0 flex h-full items-center justify-center" style={{ width: "4.1em" }}>
                 <span className="block -rotate-90 whitespace-nowrap" style={{ color: BLUE, fontSize: "2.3em", letterSpacing: "0.02em" }}>AWAY</span>
               </span>
@@ -97,7 +101,7 @@ export default function ScorebugCard() {
             </Hot>
 
             {/* HOME：紅色比分＋直排字 */}
-            <Hot {...hot} spot="score" label={`主隊比分：${stage.scoreRule}`} className="right-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
+            <Hot {...hot} spot="score" spotRadius="0 0.8em 0.8em 0" label={`主隊比分：${stage.scoreRule}`} className="right-0 top-0" style={{ width: "19.5em", height: "10.4em" }}>
               <TeamPill side="home" score={SCORE.home} />
               <span className="absolute right-0 top-0 flex h-full items-center justify-center" style={{ width: "4.1em" }}>
                 <span className="block rotate-90 whitespace-nowrap" style={{ color: RED, fontSize: "2.3em", letterSpacing: "0.02em" }}>HOME</span>
@@ -109,7 +113,8 @@ export default function ScorebugCard() {
               className="absolute left-1/2 -translate-x-1/2 bg-white"
               style={{ top: "0.45em", width: "13.4em", height: "10.3em", borderRadius: "0.7em", boxShadow: "0 0.3em 0.9em rgba(0,0,0,0.38)" }}
             >
-              <Hot {...hot} spot="clock" label={`比賽時間：${stage.clockRule}`} className="inset-x-0 top-0 flex items-center justify-center" style={{ height: "6.6em" }}>
+              <BlackOverlay on={!!active} />
+              <Hot {...hot} spot="clock" spotRadius="0.7em 0.7em 0 0" label={`比賽時間：${stage.clockRule}`} className="inset-x-0 top-0 flex items-center justify-center" style={{ height: "6.6em" }}>
                 <span key={stage.clock} className="rules-swap tabular-nums text-black" style={{ fontSize: "2.5em", letterSpacing: "0.04em", lineHeight: 1 }}>
                   {stage.clock}
                 </span>
@@ -128,10 +133,10 @@ export default function ScorebugCard() {
             </div>
 
             {/* 下層：暫停燈號（左右）＋ BATTLE LA. */}
-            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex items-center" style={{ left: "0.8em", top: "10.75em", height: "1.4em", gap: "0.45em" }}>
+            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex items-center" style={{ left: "0.4em", top: "10.75em", height: "1.4em", gap: "0.45em", padding: "0 0.4em" }}>
               {TIMEOUT_LIGHTS.map((on, i) => <TimeoutLight key={i} on={on} />)}
             </Hot>
-            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex flex-row-reverse items-center" style={{ right: "0.8em", top: "10.75em", height: "1.4em", gap: "0.45em" }}>
+            <Hot {...hot} spot="timeouts" label={RULES.timeouts} className="flex flex-row-reverse items-center" style={{ right: "0.4em", top: "10.75em", height: "1.4em", gap: "0.45em", padding: "0 0.4em" }}>
               {TIMEOUT_LIGHTS.map((on, i) => <TimeoutLight key={i} on={on} />)}
             </Hot>
             <Hot {...hot} spot="brand" label={RULES.brand} className="left-1/2 -translate-x-1/2 flex items-center justify-center text-black" style={{ top: "11.6em", height: "1.8em", padding: "0 0.6em" }}>
@@ -155,7 +160,20 @@ export default function ScorebugCard() {
 
       {/* ── 小組／次輪 Switch ── */}
       <div role="group" aria-label="切換賽制" className="mt-auto pt-10 sm:pt-14">
-        <div className="inline-flex rounded-full border-2 border-white p-[3px]">
+        {/* 兩格等寬；白色滑塊在底下左右滑動，文字顏色同步淡換 */}
+        <div className="relative grid grid-cols-2 rounded-full border-2 border-white p-[3px]">
+          <span
+            aria-hidden
+            className="rules-switch-thumb absolute rounded-full bg-white"
+            style={{
+              top: 3,
+              bottom: 3,
+              left: 3,
+              width: "calc(50% - 3px)",
+              transform: `translateX(${(Object.keys(STAGES) as StageKey[]).indexOf(stageKey) * 100}%)`,
+              transition: `transform ${SWITCH_MS}ms cubic-bezier(0.65, 0, 0.35, 1)`,
+            }}
+          />
           {(Object.keys(STAGES) as StageKey[]).map((k) => {
             const on = k === stageKey;
             return (
@@ -164,8 +182,8 @@ export default function ScorebugCard() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setStageKey(k)}
-                className={`rounded-full px-[1.15em] py-[0.35em] transition-colors duration-200 ${on ? "bg-white text-black" : "text-white hover:text-white/70"}`}
-                style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.1em" }}
+                className={`relative rounded-full px-[1.15em] py-[0.35em] ${on ? "text-black" : "text-white hover:text-white/70"}`}
+                style={{ transition: `color ${SWITCH_MS}ms ease`, fontFamily: zhFont, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.1em" }}
               >
                 {STAGES[k].switchLabel}
               </button>
@@ -177,7 +195,7 @@ export default function ScorebugCard() {
       <style>{`
         @keyframes rulesSwap { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
         .rules-swap { display: inline-block; animation: rulesSwap 0.25s ease-out; }
-        @media (prefers-reduced-motion: reduce) { .rules-swap { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .rules-swap { animation: none; } .rules-switch-thumb { transition: none !important; } }
       `}</style>
     </section>
   );
@@ -191,11 +209,15 @@ type HotProps = {
   leave: () => void;
   className?: string;
   style?: CSSProperties;
+  /** 被 hover 時墊在底下的白底圓角（沒有自己底色的元素才需要；預設 0.4em） */
+  spotRadius?: string;
   children: ReactNode;
 };
 
 /** 可 hover／點擊／Tab 的計分板元素；有別的元素在 hover 時自己變淡 */
-function Hot({ spot, label, active, enter, leave, className = "", style, children }: HotProps) {
+function Hot({ spot, label, active, enter, leave, className = "", style, spotRadius = "0.4em", children }: HotProps) {
+  const lit = active === spot;
+  const hasOwnBg = style?.background !== undefined;
   return (
     <button
       type="button"
@@ -206,11 +228,27 @@ function Hot({ spot, label, active, enter, leave, className = "", style, childre
       onFocus={() => enter(spot)}
       onBlur={leave}
       onClick={() => enter(spot)}
-      className={`absolute cursor-pointer outline-none transition-opacity duration-200 focus-visible:ring-[0.15em] focus-visible:ring-black/60 ${className}`}
-      style={{ opacity: active && active !== spot ? 0.35 : 1, ...style }}
+      className={`absolute cursor-pointer outline-none transition-[filter] duration-200 focus-visible:ring-[0.15em] focus-visible:ring-black/60 ${className}`}
+      style={{
+        filter: active && !lit ? `brightness(${DIM})` : "none",
+        // 被 hover 時：沒有底色的元素墊白底，從黑色遮罩中「亮」出來
+        ...(lit && !hasOwnBg ? { background: "#fff", borderRadius: spotRadius } : null),
+        ...style,
+      }}
     >
       {children}
     </button>
+  );
+}
+
+/** 黑色遮罩：蓋住白色底板（圓角跟著外框），亮度與 DIM 一致 */
+function BlackOverlay({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-200"
+      style={{ borderRadius: "inherit", opacity: on ? 1 - DIM : 0 }}
+    />
   );
 }
 

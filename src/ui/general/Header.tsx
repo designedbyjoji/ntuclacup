@@ -16,7 +16,7 @@ import imgLogo from "@/imports/home-page/Header Logo 2026.svg?url";
 const NAV_ITEMS = [
   { label: "關於我們", href: "/#about" },
   { label: "完整比分", href: "/#scores" },
-  { label: "賽制規劃", href: "/rules" },
+  { label: "賽制規則", href: "/rules" },
   { label: "場館交通", href: "/#venue" },
 ];
 

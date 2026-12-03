@@ -65,7 +65,7 @@ const SIZE = {
 const TEXT = {
   title: "Battle LA.",
   subtitle: "臺大文學院籃球邀請賽",
-  info: "12/6 臺大醫體 點燃戰火",
+  info: "12/6 18:00 臺大醫體 點燃戰火",
   about: "關於我們",
   rules: "賽制規則",
   host: "Presented by NTU J-LIS Men's Basketball 臺大日文圖資男籃",

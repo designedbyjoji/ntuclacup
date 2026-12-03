@@ -10,7 +10,7 @@ import { ArrowDown } from "lucide-react";
  *   style  ：額外樣式，例如跟著捲動淡出
  */
 
-const LABEL = "往下繼續探索";
+const LABEL = "";
 const TRACKING = "0.3em";
 
 export default function ScrollIndicator({
