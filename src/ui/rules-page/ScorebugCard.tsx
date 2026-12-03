@@ -78,14 +78,18 @@ export default function ScorebugCard() {
   const hot = { active, enter, leave };
 
   return (
-    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[6.5%] pt-10 sm:pt-14 pb-8 sm:pb-10">
-      <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.6rem, 2.5vw, 2.6rem)", letterSpacing: "0.2em", paddingLeft: "0.2em" }}>
+    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[6.5%] pt-10 sm:pt-14 pb-8 sm:pb-10 lg:min-h-0 lg:pt-[clamp(1.25rem,5svh,3.5rem)] lg:pb-[clamp(1rem,3.5svh,2.5rem)]">
+      <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.4rem, min(2.5vw, 4.6svh), 2.6rem)", letterSpacing: "0.2em", paddingLeft: "0.2em" }}>
         {stage.title}
       </h2>
 
       {/* ── Scorebug ＋ 說明列（em 等比例縮放）── */}
-      <div className="w-full" style={{ containerType: "inline-size" }}>
-        <div className="select-none" style={{ fontSize: "calc(100cqw / 50)", fontFamily: delaFont, marginTop: "5.2em" }}>
+      {/* 手機：依寬度縮放；電腦：依「寬、高」比較緊的那邊縮放，確保整塊放得進卡片（內容高度約 27em） */}
+      <div className="w-full [container-type:inline-size] lg:flex lg:min-h-0 lg:flex-1 lg:items-center lg:[container-type:size]">
+        <div
+          className="mx-auto w-[50em] select-none [font-size:calc(100cqw/50)] lg:[font-size:min(calc(100cqw/50),calc(100cqh/27.5))]"
+          style={{ fontFamily: delaFont, paddingTop: "4em" }}
+        >
           <div className="relative w-[50em] bg-white" style={{ height: "13.6em", borderRadius: "0.8em", boxShadow: "0 0.8em 2.4em rgba(0,0,0,0.5)" }}>
             {/* 上層白條（陰影落在下層） */}
             <div className="absolute inset-x-0 top-0 bg-white" style={{ height: "10.4em", borderRadius: "0.8em", boxShadow: "0 0.25em 0.5em rgba(0,0,0,0.3)" }} />
@@ -159,7 +163,7 @@ export default function ScorebugCard() {
       </div>
 
       {/* ── 小組／次輪 Switch ── */}
-      <div role="group" aria-label="切換賽制" className="mt-auto pt-10 sm:pt-14">
+      <div role="group" aria-label="切換賽制" className="mt-auto pt-10 sm:pt-14 lg:pt-[clamp(0.75rem,3svh,2.5rem)]">
         {/* 兩格等寬；白色滑塊在底下左右滑動，文字顏色同步淡換 */}
         <div className="relative grid grid-cols-2 rounded-full border-2 border-white p-[3px]">
           <span

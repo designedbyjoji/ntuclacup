@@ -23,7 +23,6 @@ import imgPresents from "@/imports/home-page/Presents.svg?url";            // �
 
 // ── 按鈕連結 ──
 const LINKS = {
-  about: "#about", // 「關於我們」
   rules: "/rules", // 「賽制規則」（獨立頁面）
 };
 
@@ -66,7 +65,6 @@ const TEXT = {
   title: "Battle LA.",
   subtitle: "臺大文學院籃球邀請賽",
   info: "12/6 18:00 臺大醫體 點燃戰火",
-  about: "關於我們",
   rules: "賽制規則",
   host: "Presented by NTU J-LIS Men's Basketball 臺大日文圖資男籃",
 };
@@ -231,7 +229,6 @@ export default function Hero() {
               className={`flex flex-row flex-wrap items-center justify-center gap-x-[clamp(1.25rem,5vw,5rem)] gap-y-3 ${revealed ? "" : "pointer-events-none"}`}
               style={reveal(REVEAL.buttons)}
             >
-              <HeroButton href={LINKS.about} tabIndex={revealed ? undefined : -1}>{TEXT.about}</HeroButton>
               <HeroButton href={LINKS.rules} tabIndex={revealed ? undefined : -1} outline>{TEXT.rules}</HeroButton>
             </div>
           </div>

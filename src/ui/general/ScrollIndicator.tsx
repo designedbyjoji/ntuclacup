@@ -10,7 +10,8 @@ import { ArrowDown } from "lucide-react";
  *   style  ：額外樣式，例如跟著捲動淡出
  */
 
-const LABEL = "";
+const LABEL = ""; // 畫面上顯示的文字（留空＝只顯示箭頭）
+const A11Y_LABEL = LABEL || "往下繼續探索"; // 給螢幕閱讀器念的名稱（畫面不顯示文字時也要有）
 const TRACKING = "0.3em";
 
 export default function ScrollIndicator({
@@ -28,7 +29,7 @@ export default function ScrollIndicator({
     <button
       type="button"
       onClick={onClick}
-      aria-label={LABEL}
+      aria-label={A11Y_LABEL}
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       className={`flex flex-col items-center gap-2 ${hidden ? "pointer-events-none" : ""} ${className}`}
@@ -52,8 +53,8 @@ export default function ScrollIndicator({
         <ArrowDown className="text-black" size={20} strokeWidth={2.4} />
       </span>
 
-      {/* 文字告示 */}
-      <span
+      {/* 文字告示（LABEL 留空就不顯示）*/}
+      {LABEL && <span
         className="text-white/70 whitespace-nowrap"
         style={{
           fontFamily: "'Noto Sans TC', sans-serif",
@@ -65,7 +66,7 @@ export default function ScrollIndicator({
         }}
       >
         {LABEL}
-      </span>
+      </span>}
     </button>
   );
 }

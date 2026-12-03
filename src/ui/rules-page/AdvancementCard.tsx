@@ -24,13 +24,17 @@ const TEXT = {
 
 export default function AdvancementCard() {
   return (
-    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[7%] pt-10 sm:pt-14 pb-10 sm:pb-14">
-      <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.6rem, 2.5vw, 2.6rem)", letterSpacing: "0.2em", paddingLeft: "0.2em" }}>
+    <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[7%] pt-10 sm:pt-14 pb-10 sm:pb-14 lg:min-h-0 lg:pt-[clamp(1.25rem,5svh,3.5rem)] lg:pb-[clamp(1rem,3.5svh,2.5rem)]">
+      <h2 className="text-white" style={{ fontFamily: zhFont, fontWeight: 900, fontSize: "clamp(1.4rem, min(2.5vw, 4.6svh), 2.6rem)", letterSpacing: "0.2em", paddingLeft: "0.2em" }}>
         {TEXT.title}
       </h2>
 
-      <div className="flex w-full flex-1 items-center" style={{ containerType: "inline-size" }}>
-        <ol className="flex w-full flex-col" style={{ fontSize: "calc(100cqw / 38)", fontFamily: delaFont, gap: "6.4em", padding: "4.5em 0 1em" }}>
+      {/* 手機：依寬度縮放；電腦：依「寬、高」比較緊的那邊縮放（內容高度約 35em） */}
+      <div className="flex w-full flex-1 items-center [container-type:inline-size] lg:min-h-0 lg:[container-type:size]">
+        <ol
+          className="mx-auto flex w-[38em] flex-col [font-size:calc(100cqw/38)] lg:[font-size:min(calc(100cqw/38),calc(100cqh/35))]"
+          style={{ fontFamily: delaFont, gap: "6.4em", padding: "3em 0 1em" }}
+        >
           {/* 1：各組第一名晉級 */}
           <li className="flex items-center justify-between">
             <Badge bg={RED}>1</Badge>

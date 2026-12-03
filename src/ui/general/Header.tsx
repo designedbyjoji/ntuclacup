@@ -12,12 +12,11 @@ import imgLogo from "@/imports/home-page/Header Logo 2026.svg?url";
 // ══════════════════════════════════════════════════════════════════
 
 // ── 導覽標籤：改 label 就是改文字，href 是點下去要去的地方 ──
-// 「/rules」是獨立頁面；「/#xxx」是首頁上的區塊（從其他頁面點也會回到首頁）
+// 「/scores」「/rules」「/venue」是獨立頁面；「/#xxx」是首頁上的區塊（從其他頁面點也會回到首頁）
 const NAV_ITEMS = [
-  { label: "關於我們", href: "/#about" },
-  { label: "完整比分", href: "/#scores" },
+  { label: "完整比分", href: "/scores" },
   { label: "賽制規則", href: "/rules" },
-  { label: "場館交通", href: "/#venue" },
+  { label: "場館交通", href: "/venue" },
 ];
 
 // ── Logo：寬度（px），高度等比例縮放 ──
