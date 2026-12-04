@@ -17,7 +17,8 @@ const BUILDING_OPACITY = 0.22; // 隊名後面小建築的透明度
 const LOSER_OPACITY = 0.45;    // 比賽結束後輸球隊伍的亮度
 // ══════════════════════════════════════════════════════════════════
 
-export default function MatchCard({ match }: { match: Match }) {
+/** className：加在外層 <li>（例如電腦版指定放哪一欄） */
+export default function MatchCard({ match, className = "" }: { match: Match; className?: string }) {
   const { lang } = useLang();
   const en = lang === "en";
   const { score } = match;
@@ -39,7 +40,7 @@ export default function MatchCard({ match }: { match: Match }) {
     : `${match.time} ${court}：${label.zh}${tag ? ` ${tag}` : ""}，${away}（客）對 ${home}（主）${score ? `，比分 ${score.away} 比 ${score.home}` : ""}`;
 
   return (
-    <li className="[container-type:inline-size]">
+    <li className={`[container-type:inline-size] ${className}`}>
       <article
         className="grid w-[44em] grid-cols-[13em_1fr_13em] items-center rounded-[1.4em] border-2 border-white/90 [font-size:calc(100cqw/44)]"
         style={{ height: "11.2em", padding: "0 0.6em" }}

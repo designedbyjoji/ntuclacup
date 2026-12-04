@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import imgLogo from "@/imports/home-page/Header Logo 2026.svg?url";
 import { useLang, type Lang } from "@/i18n";
 
 /**
- * 全站 Header：左邊 Logo、右邊三個導覽標籤＋中／英切換 Switch
+ * 全站 Header：左邊 Logo、右邊導覽標籤＋中／英切換 Switch
+ * 有 children 的標籤（賽程戰績）：電腦版是下拉選單（滑過或點擊打開），手機選單裡列成一組子項目。
  * 樣式沿用 ntulissa.com 的 Header（Noto Sans TC 粗體、拉開字距、捲動後變半透明黑底）
  * 手機：中／英切換放在選單按鈕旁邊，不用打開選單就切得到。
  */
@@ -14,9 +15,18 @@ import { useLang, type Lang } from "@/i18n";
 // ══════════════════════════════════════════════════════════════════
 
 // ── 導覽標籤：改 label 就是改文字，href 是點下去要去的地方 ──
-// 「/scores」「/rules」「/venue」是獨立頁面；「/#xxx」是首頁上的區塊（從其他頁面點也會回到首頁）
-const NAV_ITEMS = [
-  { label: { zh: "完整比分", en: "SCORES" }, href: "/scores" },
+// 「/scores」「/standings」「/rules」「/venue」是獨立頁面；「/#xxx」是首頁上的區塊（從其他頁面點也會回到首頁）
+// 要做成下拉選單：不寫 href，改寫 children（裡面每項一樣是 label＋href）
+type NavLink = { label: Record<Lang, string>; href: string };
+type NavItem = NavLink | { label: Record<Lang, string>; children: NavLink[] };
+const NAV_ITEMS: NavItem[] = [
+  {
+    label: { zh: "賽程戰績", en: "GAMES" },
+    children: [
+      { label: { zh: "即時比分", en: "LIVE SCORES" }, href: "/scores" },
+      { label: { zh: "球隊戰績", en: "STANDINGS" }, href: "/standings" },
+    ],
+  },
   { label: { zh: "賽制規則", en: "RULES" }, href: "/rules" },
   { label: { zh: "場館交通", en: "TRAFFIC" }, href: "/venue" },
 ];
@@ -26,6 +36,7 @@ const LANG_OPTIONS: { key: Lang; label: string; htmlLang: string }[] = [
   { key: "zh", label: "中", htmlLang: "zh-Hant" },
   { key: "en", label: "EN", htmlLang: "en" },
 ];
+const DROPDOWN_CLOSE_DELAY = 150; // 滑鼠離開下拉選單後幾毫秒才收起
 const SWITCH_MS = 320; // 滑塊動畫時間（毫秒；同賽制規則頁的 Switch）
 
 // ── 其他文字（螢幕閱讀器用）──
@@ -87,16 +98,20 @@ export default function Header() {
 
         {/* ── 電腦版導覽 ── */}
         <nav className="hidden lg:flex items-center gap-3 ml-auto" aria-label={t.nav}>
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="px-4 py-2.5 text-white/80 hover:text-white transition-colors duration-200 rounded-md hover:bg-white/5 whitespace-nowrap"
-              style={{ fontFamily: zhFont, fontWeight: 700, fontSize: NAV_FONT_SIZE, letterSpacing: NAV_TRACKING[lang] }}
-            >
-              {item.label[lang]}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) =>
+            "children" in item ? (
+              <NavDropdown key={item.label.zh} item={item} />
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                className="px-4 py-2.5 text-white/80 hover:text-white transition-colors duration-200 rounded-md hover:bg-white/5 whitespace-nowrap"
+                style={{ fontFamily: zhFont, fontWeight: 700, fontSize: NAV_FONT_SIZE, letterSpacing: NAV_TRACKING[lang] }}
+              >
+                {item.label[lang]}
+              </a>
+            ),
+          )}
         </nav>
 
         {/* ── 中／英切換（電腦版在導覽右邊；手機在選單按鈕左邊）── */}
@@ -120,20 +135,114 @@ export default function Header() {
       {/* ── 手機選單 ── */}
       {mobileOpen && (
         <nav className="lg:hidden border-t border-white/8 px-4 sm:px-6 py-3" aria-label={t.nav}>
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className="block py-3 text-white/75 hover:text-white transition-colors"
-              style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.95rem", letterSpacing: NAV_TRACKING[lang] }}
-            >
-              {item.label[lang]}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) =>
+            "children" in item ? (
+              // 有子項目：標題（不能點）＋往右縮排的子連結
+              <div key={item.label.zh} role="group" aria-label={item.label[lang]}>
+                <span
+                  className="block pt-3 pb-1 text-white/45"
+                  style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.8rem", letterSpacing: NAV_TRACKING[lang] }}
+                >
+                  {item.label[lang]}
+                </span>
+                {item.children.map((c) => (
+                  <a
+                    key={c.href}
+                    href={c.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-2.5 pl-4 border-l border-white/20 text-white/75 hover:text-white transition-colors"
+                    style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.95rem", letterSpacing: NAV_TRACKING[lang] }}
+                  >
+                    {c.label[lang]}
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="block py-3 text-white/75 hover:text-white transition-colors"
+                style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "0.95rem", letterSpacing: NAV_TRACKING[lang] }}
+              >
+                {item.label[lang]}
+              </a>
+            ),
+          )}
         </nav>
       )}
     </header>
+  );
+}
+
+/**
+ * 電腦版下拉選單：滑鼠移上去就打開、移開稍等一下才關（移到選單上不會閃掉）；
+ * 也可以點標題開關（觸控螢幕、鍵盤），點外面或按 Esc 關閉。
+ */
+function NavDropdown({ item }: { item: Extract<NavItem, { children: NavLink[] }> }) {
+  const { lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number>();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  const here = item.children.some((c) => c.href === window.location.pathname.replace(/\/+$/, ""));
+  const style = { fontFamily: zhFont, fontWeight: 700, fontSize: NAV_FONT_SIZE, letterSpacing: NAV_TRACKING[lang] };
+
+  return (
+    <div
+      ref={ref}
+      className="relative"
+      onMouseEnter={() => { window.clearTimeout(closeTimer.current); setOpen(true); }}
+      onMouseLeave={() => { closeTimer.current = window.setTimeout(() => setOpen(false), DROPDOWN_CLOSE_DELAY); }}
+      onBlur={(e) => { if (!ref.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex items-center gap-1.5 px-4 py-2.5 transition-colors duration-200 rounded-md hover:bg-white/5 whitespace-nowrap ${here || open ? "text-white" : "text-white/80 hover:text-white"}`}
+        style={style}
+      >
+        {item.label[lang]}
+        <ChevronDown size={14} strokeWidth={2.5} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {/* 選單本體：標題正下方；上面留一段透明空間，滑鼠往下移不會斷 */}
+      <div
+        className={`absolute left-1/2 top-full -translate-x-1/2 pt-2 transition-all duration-200 ${open ? "visible opacity-100 translate-y-0" : "invisible opacity-0 -translate-y-1"}`}
+      >
+        <ul className="min-w-full rounded-xl border border-white/15 bg-[#090909]/95 p-1.5 backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+          {item.children.map((c) => {
+            const current = c.href === window.location.pathname.replace(/\/+$/, "");
+            return (
+              <li key={c.href}>
+                <a
+                  href={c.href}
+                  aria-current={current ? "page" : undefined}
+                  className={`block rounded-lg px-4 py-2.5 text-center whitespace-nowrap transition-colors duration-200 hover:bg-white/10 ${current ? "text-white" : "text-white/75 hover:text-white"}`}
+                  style={style}
+                >
+                  {c.label[lang]}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
 

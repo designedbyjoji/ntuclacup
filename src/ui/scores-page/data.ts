@@ -48,8 +48,8 @@ export const MATCHES: Match[] = [
   { time: "20:20", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資" },
   { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "抽籤決定", away: "抽籤決定" },
   { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "抽籤決定", away: "抽籤決定" },
-  { time: "21:20", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方" },
-  { time: "21:20", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方" },
+  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方" },
+  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方" },
 ];
 
 // ── 卡片中間白色標籤的文字 ──
@@ -79,6 +79,19 @@ export const COURT_EN: Record<Match["court"], string> = {
   "場地乙": "Court B",
 };
 
+// ── 頁面標題旁「小組／次輪」Switch 上的字 ──
+export const ROUND_LABEL: Record<Lang, Record<Round, string>> = {
+  zh: { group: "小組", knockout: "次輪" },
+  en: { group: "Group", knockout: "Knockout" },
+};
+
+// ── 次輪戰績：名次的稱呼 ──
+export const PLACE_LABEL: Record<Lang, string[]> = {
+  zh: ["冠軍", "亞軍", "季軍", "殿軍"],
+  en: ["Champion", "Runner-up", "3rd Place", "4th Place"],
+};
+export const NO_RESULT = "－"; // 還沒打完時名次旁顯示的字
+
 /** 依語言顯示隊名 */
 export const teamName = (name: string, lang: Lang) => (lang === "en" ? TEAM_EN[name] ?? name : name);
 /** 依語言顯示場地 */
@@ -106,4 +119,23 @@ export function standings(group: GroupKey): StandingRow[] {
     .map((r, i) => ({ r, i }))
     .sort((a, b) => b.r.w - a.r.w || b.r.diff - a.r.diff || a.i - b.i)
     .map(({ r }) => r);
+}
+
+/** 小組賽＝group；次輪（四強、冠亞、季殿）＝knockout */
+export type Round = "group" | "knockout";
+export const roundOf = (m: Match): Round => (m.stage === "group" ? "group" : "knockout");
+export const matchesOf = (round: Round) => MATCHES.filter((m) => roundOf(m) === round);
+
+/** 進頁時預設顯示哪一輪：小組賽全部填完比分後，自動改成次輪 */
+export const defaultRound = (): Round =>
+  MATCHES.every((m) => roundOf(m) !== "group" || m.score) ? "knockout" : "group";
+
+/** 冠亞季殿：從冠亞賽、季殿賽的比分算出（還沒填比分的名次是 null） */
+export function finalRanking(): (string | null)[] {
+  const result = (stage: Match["stage"]) => {
+    const m = MATCHES.find((x) => x.stage === stage);
+    if (!m?.score || m.score.home === m.score.away) return [null, null];
+    return m.score.home > m.score.away ? [m.home, m.away] : [m.away, m.home];
+  };
+  return [...result("final"), ...result("third")];
 }
