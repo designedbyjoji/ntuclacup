@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BLUE, DARK, RED, delaFont, zhFont } from "../rules-page/shared";
+import { BLUE, DARK, RED, delaFont, zhFont, HT } from "../rules-page/shared";
 import PillSwitch from "../general/PillSwitch";
 import { GROUPS, NO_RESULT, PLACE_LABEL, finalRanking, qualification, standings, teamName, type GroupKey, type Round } from "./data";
 import { useLang } from "@/i18n";
@@ -14,7 +14,8 @@ import { useLang } from "@/i18n";
  *   ● 底部 Switch 切換 A／B／C 組。
  * round＝knockout（次輪）：
  *   ● 冠軍／亞軍／季軍／殿軍，由冠亞賽、季殿賽的比分決定；還沒打完顯示「－」。
- * 用 em 排版，依卡片寬、高比較緊的那邊等比例縮放（內容約 40em × 19em）。
+ * 用 em 排版：電腦版依卡片寬、高比較緊的那邊等比例縮放（內容約 40em × 19em）；
+ * 手機版內容寬 32em（欄位較窄），字會比電腦版的比例大一些。
  */
 
 // ══════════════════════════════════════════════════════════════════
@@ -27,7 +28,8 @@ const RANK_BADGES = [
   { text: "2", bg: BLUE },
   { text: "E", bg: DARK },
 ];
-const PLACE_BADGES = [RED, BLUE, DARK, DARK]; // 冠、亞、季、殿的圓章顏色
+const BRONZE = "#9A5B3A"; // 殿軍圓章（呼應背景的紅磚色）
+const PLACE_BADGES = [RED, BLUE, HT, BRONZE]; // 冠、亞、季、殿的圓章顏色（季＝中場 HT 紫、殿＝紅磚銅色）
 const OUT_OPACITY = 0.45; // 淘汰隊伍整列的亮度
 const QUALIFY_TEXT = {
   zh: { advance: "晉級", out: "淘汰" },
@@ -53,7 +55,7 @@ export default function StandingsCard({ round = "group", now = Date.now() }: { r
   return (
     <section className="flex h-full flex-col items-center rounded-[1.75rem] border-2 border-white/90 px-4 sm:px-8 lg:px-[5%] pt-8 sm:pt-10 pb-8 sm:pb-10 lg:min-h-0 lg:pt-[clamp(1rem,4svh,2.5rem)] lg:pb-[clamp(0.9rem,3svh,2rem)]">
       <div className="flex w-full flex-1 items-center [container-type:inline-size] lg:min-h-0 lg:[container-type:size]">
-        <div className="mx-auto w-[40em] text-white [font-size:calc(100cqw/40)] lg:[font-size:min(calc(100cqw/40),calc(100cqh/19))]" style={{ fontFamily: delaFont }}>
+        <div className="mx-auto w-[32em] text-white [font-size:calc(100cqw/32)] lg:w-[40em] lg:[font-size:min(calc(100cqw/40),calc(100cqh/19))]" style={{ fontFamily: delaFont }}>
           <h2 key={round} className="standings-swap text-center" style={{ fontSize: "1.25em", letterSpacing: "0.16em", paddingLeft: "0.16em", lineHeight: 1 }}>
             {TITLE[round]}
           </h2>
@@ -98,7 +100,7 @@ function GroupTable({ group, now }: { group: GroupKey; now: number }) {
       <caption className="sr-only">{t.caption(group)}</caption>
       <colgroup>
         <col />
-        {COLS.map((c) => <col key={c} style={{ width: "6.5em" }} />)}
+        {COLS.map((c) => <col key={c} className="w-[4.6em] lg:w-[6.5em]" />)}
       </colgroup>
       <thead>
         <tr>
@@ -145,8 +147,9 @@ function FinalTable({ now }: { now: number }) {
   const t = TEXT[lang];
   const ranking = finalRanking(now);
 
+  // 手機：整張表放大 1.25 倍（欄位少，放得下）
   return (
-    <table className="standings-swap w-full border-collapse" style={{ marginTop: "2em" }}>
+    <table className="standings-swap w-full border-collapse [font-size:1.25em] lg:[font-size:1em]" style={{ marginTop: "1.6em" }}>
       <caption className="sr-only">{t.final}</caption>
       <thead className="sr-only">
         <tr>
