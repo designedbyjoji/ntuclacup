@@ -66,9 +66,9 @@ export const MATCHES: Match[] = [
   { time: "final", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", status: "final", score: { away: 34, home: 19 } },
   { time: "final", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資", status: "final", score: { away: 14, home: 23 } },
   { time: "final", court: "場地甲", stage: "semi", code: "G1", home: "得勁", away: "外文人類", status: "final", score: { away: 11, home: 26 } },
-  { time: "live", court: "場地乙", stage: "semi", code: "G2", home: "新北國王張子思", away: "日文圖資", status: "auto", score: { away: 19, home: 37 } },
-  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方", status: "auto", score: { away: 0, home: 0 } },
-  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方", status: "auto", score: { away: 0, home: 0 } },
+  { time: "final", court: "場地乙", stage: "semi", code: "G2", home: "新北國王張子思", away: "日文圖資", status: "auto", score: { away: 19, home: 39 } },
+  { time: "live", court: "場地甲", stage: "final", home: "得勁", away: "新北國王張子思", status: "auto", score: { away: 0, home: 0 } },
+  { time: "live", court: "場地乙", stage: "third", home: "外文人類", away: "日文圖資", status: "auto", score: { away: 0, home: 0 } },
 ];
 
 // ── 卡片中間白色標籤的文字 ──
