@@ -55,7 +55,7 @@ export const MATCHES: Match[] = [
   { time: "final", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", score: { away: 15, home: 32 } },
   { time: "final", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", score: { away: 25, home: 19 } },
   { time: "final", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", score: { away: 31, home: 25 } },
-  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", score: { away: 0, home: 0 } },
+  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", score: { away: 13, home: 5 } },
   { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學", score: { away: 0, home: 0 } },
   { time: "19:45", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁", score: { away: 0, home: 0 } },
   { time: "19:45", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", score: { away: 0, home: 0 } },
