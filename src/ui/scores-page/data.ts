@@ -56,7 +56,7 @@ export const SLOT_MINUTES = { group: 35, knockout: 30 };
 
 // ── 賽程（照時間排；同一時段場地甲在前）──
 export const MATCHES: Match[] = [
-  { time: "18:00", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", status: "final", score: { away: 35, home: 13 } },
+  { time: "18:00", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", status: "final", score: { away: 13, home: 25 } },
   { time: "18:00", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", status: "final", score: { away: 15, home: 32 } },
   { time: "18:35", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", status: "final", score: { away: 19, home: 25 } },
   { time: "18:35", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", status: "final", score: { away: 31, home: 25 } },
