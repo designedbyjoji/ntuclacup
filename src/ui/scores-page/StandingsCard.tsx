@@ -149,7 +149,7 @@ function FinalTable({ now }: { now: number }) {
 
   // 手機：整張表放大 1.25 倍（欄位少，放得下）
   return (
-    <table className="standings-swap w-full border-collapse [font-size:1.25em] lg:[font-size:1em]" style={{ marginTop: "1.6em" }}>
+    <table className="standings-swap w-full border-collapse [font-size:1.25em] lg:[font-size:1em]" style={{ marginTop: "2.8em" }}>
       <caption className="sr-only">{t.final}</caption>
       <thead className="sr-only">
         <tr>
