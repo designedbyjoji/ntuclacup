@@ -53,7 +53,7 @@ export const SLOT_MINUTES = { group: 35, knockout: 30 };
 export const MATCHES: Match[] = [
   { time: "final", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", score: { away: 35, home: 13 } },
   { time: "final", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", score: { away: 15, home: 32 } },
-  { time: "live", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", score: { away: 4, home: 4 } },
+  { time: "live", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", score: { away: 7, home: 7 } },
   { time: "live", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", score: { away: 0, home: 0 } },
   { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", score: { away: 0, home: 0 } },
   { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學", score: { away: 0, home: 0 } },
