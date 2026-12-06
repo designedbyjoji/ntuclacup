@@ -65,8 +65,8 @@ export const MATCHES: Match[] = [
   { time: "final", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁", status: "final", score: { away: 19, home: 8 } },
   { time: "final", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", status: "auto", score: { away: 34, home: 19 } },
   { time: "final", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資", status: "auto", score: { away: 14, home: 23 } },
-  { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "得勁", away: "外文人類", status: "auto", score: { away: 0, home: 0 } },
-  { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "新北國王張子思", away: "日文圖資", status: "auto", score: { away: 0, home: 0 } },
+  { time: "live", court: "場地甲", stage: "semi", code: "G1", home: "得勁", away: "外文人類", status: "auto", score: { away: 0, home: 0 } },
+  { time: "live", court: "場地乙", stage: "semi", code: "G2", home: "新北國王張子思", away: "日文圖資", status: "auto", score: { away: 0, home: 0 } },
   { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方", status: "auto", score: { away: 0, home: 0 } },
   { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方", status: "auto", score: { away: 0, home: 0 } },
 ];
