@@ -6,8 +6,9 @@
  *     ⚠️ away＝卡片左邊（AWAY）、home＝卡片右邊（HOME）；這行前面是 home 先寫，別填反。
  *   ● 比賽狀態照表定時間自動切換：開打前顯示時間 → 開打後「比賽中 LIVE」→ 時段結束「已結束 FINAL」。
  *     比賽延誤或提早結束：在那一行加 status: "live" 或 status: "final" 強制指定（不需要時刪掉）。
- *   ● 戰績表只算「已結束」的比賽。
- *   ● 四強抽籤後把「抽籤決定」改成隊名；四強打完把「四強賽 G1 勝方」等改成隊名。
+ *   ● 戰績表只算「已結束」的比賽；排名、晉級／淘汰標記都會自動更新。
+ *   ● 四強抽籤後把「抽籤決定」改成隊名（抽籤沒辦法自動）。
+ *   ● 冠亞賽、季殿賽的隊名不用改：四強打完（已結束、不是平手）會自動換成勝方／敗方。
  *   ● 每改一次就檢查網站有沒有更新；少一個逗號或括號，Vercel 會部署失敗（網站停在上一版）。
  * 英文版：隊名、場地照下面 TEAM_EN、COURT_EN 對照表翻譯（沒寫在表裡的隊名就直接顯示中文）。
  */
@@ -137,7 +138,61 @@ export function standings(group: GroupKey, now = Date.now()): StandingRow[] {
 /** 小組賽＝group；次輪（四強、冠亞、季殿）＝knockout */
 export type Round = "group" | "knockout";
 export const roundOf = (m: Match): Round => (m.stage === "group" ? "group" : "knockout");
-export const matchesOf = (round: Round) => MATCHES.filter((m) => roundOf(m) === round);
+export const matchesOf = (round: Round, now = Date.now()) => resolvedMatches(now).filter((m) => roundOf(m) === round);
+
+// ── 冠亞賽、季殿賽的佔位隊名 → 對應四強賽的勝方／敗方 ──
+const PLACEHOLDERS: Record<string, { code: string; win: boolean }> = {
+  "四強賽 G1 勝方": { code: "G1", win: true },
+  "四強賽 G2 勝方": { code: "G2", win: true },
+  "四強賽 G1 敗方": { code: "G1", win: false },
+  "四強賽 G2 敗方": { code: "G2", win: false },
+};
+
+/** 某場已結束的勝方、敗方（還沒結束或平手＝null） */
+function result(m: Match | undefined, now: number): { win: string; lose: string } | null {
+  if (!m || matchStatus(m, now) !== "final" || m.score.home === m.score.away) return null;
+  return m.score.home > m.score.away ? { win: m.home, lose: m.away } : { win: m.away, lose: m.home };
+}
+
+/** 賽程（把「四強賽 G1 勝方」這類佔位字，換成四強賽打完後的實際隊名） */
+export function resolvedMatches(now = Date.now()): Match[] {
+  const swap = (name: string) => {
+    const p = PLACEHOLDERS[name];
+    if (!p) return name;
+    const r = result(MATCHES.find((m) => m.stage === "semi" && m.code === p.code), now);
+    return r ? (p.win ? r.win : r.lose) : name;
+  };
+  return MATCHES.map((m) => (m.stage === "final" || m.stage === "third" ? { ...m, home: swap(m.home), away: swap(m.away) } : m));
+}
+
+/** 小組賽是否已全部結束 */
+export const groupDone = (group: GroupKey, now = Date.now()) =>
+  MATCHES.every((m) => m.stage !== "group" || m.group !== group || matchStatus(m, now) === "final");
+
+/**
+ * 晉級資格（照章程）：各組第一名晉級；各組第二名比淨勝分，最高的晉級；其餘淘汰。
+ * ● 第一名、最後一名：那一組比完就確定。
+ * ● 第二名：三組都比完才比較（淨勝分相同時比勝場，再相同依 A→B→C 組順序）。
+ * 還沒確定的隊伍不會出現在結果裡。
+ */
+export type Qualify = "advance" | "out";
+export function qualification(now = Date.now()): Record<string, Qualify> {
+  const out: Record<string, Qualify> = {};
+  const seconds: StandingRow[] = [];
+  const keys = Object.keys(GROUPS) as GroupKey[];
+  for (const g of keys) {
+    if (!groupDone(g, now)) continue;
+    const rows = standings(g, now);
+    out[rows[0].team] = "advance";
+    out[rows[rows.length - 1].team] = "out";
+    seconds.push(rows[1]);
+  }
+  if (seconds.length === keys.length) {
+    const best = [...seconds].sort((a, b) => b.diff - a.diff || b.w - a.w)[0];
+    for (const r of seconds) out[r.team] = r === best ? "advance" : "out";
+  }
+  return out;
+}
 
 /** 表定開打時間（臺灣時間）→ 毫秒 */
 export const startOf = (m: Match) => new Date(`${EVENT_DATE}T${m.time}:00+08:00`).getTime();
@@ -156,10 +211,10 @@ export const defaultRound = (now = Date.now()): Round =>
 
 /** 冠亞季殿：從冠亞賽、季殿賽的比分算出（還沒結束或平手的名次是 null） */
 export function finalRanking(now = Date.now()): (string | null)[] {
-  const result = (stage: Match["stage"]) => {
-    const m = MATCHES.find((x) => x.stage === stage);
-    if (!m || matchStatus(m, now) !== "final" || m.score.home === m.score.away) return [null, null];
-    return m.score.home > m.score.away ? [m.home, m.away] : [m.away, m.home];
+  const matches = resolvedMatches(now);
+  const places = (stage: Match["stage"]) => {
+    const r = result(matches.find((x) => x.stage === stage), now);
+    return r ? [r.win, r.lose] : [null, null];
   };
-  return [...result("final"), ...result("third")];
+  return [...places("final"), ...places("third")];
 }

@@ -39,7 +39,7 @@ export default function ScoresPage() {
   const now = useNow();
   useAutoRefresh();
   const [round, setRound] = useState<Round>(() => defaultRound());
-  const matches = matchesOf(round);
+  const matches = matchesOf(round, now);
   const brand = BRAND[lang];
   usePageTitle({ zh: pageTitle("zh", TEXT.zh.title), en: pageTitle("en", "Live Scores") });
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BLUE, DARK, RED, delaFont, zhFont } from "../rules-page/shared";
 import PillSwitch from "../general/PillSwitch";
-import { GROUPS, NO_RESULT, PLACE_LABEL, finalRanking, standings, teamName, type GroupKey, type Round } from "./data";
+import { GROUPS, NO_RESULT, PLACE_LABEL, finalRanking, qualification, standings, teamName, type GroupKey, type Round } from "./data";
 import { useLang } from "@/i18n";
 
 /**
@@ -10,6 +10,7 @@ import { useLang } from "@/i18n";
  * round＝group（小組）：
  *   ● 從 data.ts「已結束」比賽的比分自動算 W / L / +/-，依名次排列（比賽中的不算）。
  *   ● 名次圓章：第 1 名紅「1」、第 2 名藍「2」、最後一名「E」（同晉級規則）。
+ *   ● 晉級資格確定後，隊名旁標「晉級」（白底）或「淘汰」（灰字，整列變淡）。
  *   ● 底部 Switch 切換 A／B／C 組。
  * round＝knockout（次輪）：
  *   ● 冠軍／亞軍／季軍／殿軍，由冠亞賽、季殿賽的比分決定；還沒打完顯示「－」。
@@ -27,6 +28,11 @@ const RANK_BADGES = [
   { text: "E", bg: DARK },
 ];
 const PLACE_BADGES = [RED, BLUE, DARK, DARK]; // 冠、亞、季、殿的圓章顏色
+const OUT_OPACITY = 0.45; // 淘汰隊伍整列的亮度
+const QUALIFY_TEXT = {
+  zh: { advance: "晉級", out: "淘汰" },
+  en: { advance: "Q", out: "OUT" },
+};
 
 // ── 組別 Switch 上的字與螢幕閱讀器文字（中／英）──
 const TEXT = {
@@ -85,13 +91,14 @@ function GroupTable({ group, now }: { group: GroupKey; now: number }) {
   const { lang } = useLang();
   const t = TEXT[lang];
   const rows = standings(group, now);
+  const qualify = qualification(now);
 
   return (
     <table className="w-full border-collapse" style={{ marginTop: "2.2em" }}>
       <caption className="sr-only">{t.caption(group)}</caption>
       <colgroup>
         <col />
-        {COLS.map((c) => <col key={c} style={{ width: "8em" }} />)}
+        {COLS.map((c) => <col key={c} style={{ width: "6.5em" }} />)}
       </colgroup>
       <thead>
         <tr>
@@ -104,12 +111,21 @@ function GroupTable({ group, now }: { group: GroupKey; now: number }) {
       <tbody key={group} className="standings-swap">
         {rows.map((r, i) => {
           const badge = i === rows.length - 1 ? RANK_BADGES[2] : RANK_BADGES[Math.min(i, 1)];
+          const q = qualify[r.team];
           return (
-            <tr key={r.team}>
+            <tr key={r.team} className="transition-opacity duration-500" style={{ opacity: q === "out" ? OUT_OPACITY : 1 }}>
               <th scope="row" className="text-left font-normal" style={{ padding: "0.7em 0" }}>
                 <span className="flex items-center" style={{ gap: "0.85em" }}>
                   <Badge bg={badge.bg}>{badge.text}</Badge>
                   <span className="whitespace-nowrap" style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "1.45em", letterSpacing: "0.06em" }}>{teamName(r.team, lang)}</span>
+                  {q && (
+                    <span
+                      className={`shrink-0 whitespace-nowrap ${q === "advance" ? "bg-white text-black" : "border border-white/60 text-white"}`}
+                      style={{ fontFamily: lang === "en" ? delaFont : zhFont, fontWeight: lang === "en" ? 400 : 700, fontSize: "0.8em", letterSpacing: "0.1em", lineHeight: 1, padding: "0.35em 0.55em", borderRadius: "0.3em" }}
+                    >
+                      {QUALIFY_TEXT[lang][q]}
+                    </span>
+                  )}
                 </span>
               </th>
               {[r.w, r.l, fmtDiff(r.diff)].map((v, j) => (
