@@ -11,7 +11,7 @@
  *     "live"   強制顯示比賽中（紅框）  ← 比賽延誤、還沒打完時用
  *     "final"  強制顯示已結束          ← 打完就改這個，戰績才會算進去
  *     "upcoming" 強制顯示未開打
- *   ● 戰績表只算「已結束」的比賽；排名、晉級／淘汰標記都會自動更新。
+ *   ● 戰績表：比賽中、已結束的比分都會算進去（改了比分就跟著變）；晉級／淘汰要等那組全部已結束才標。
  *   ● 四強抽籤後把「抽籤決定」改成隊名（抽籤沒辦法自動）。
  *   ● 冠亞賽、季殿賽的隊名不用改：四強打完（已結束、不是平手）會自動換成勝方／敗方。
  *   ● 每改一次就檢查網站有沒有更新；少一個逗號或括號，Vercel 會部署失敗（網站停在上一版）。
@@ -119,12 +119,17 @@ export const courtName = (court: Match["court"], lang: Lang) => (lang === "en" ?
 
 export type StandingRow = { team: string; w: number; l: number; diff: number };
 
-/** 依「已結束」小組賽的比分算戰績：勝場多的在前，同勝場比淨勝分，再相同維持名單順序 */
+/**
+ * 小組戰績：已開打（比賽中＋已結束）的比賽都算，比分一改就跟著變
+ * （比賽中的那場以「目前比分」暫計勝負；平手不算勝負）。
+ * 排名：勝場多 → 敗場少 → 淨勝分高 → 分組名單順序。
+ * 晉級／淘汰標記仍然要等那一組全部「已結束」才會出現。
+ */
 export function standings(group: GroupKey, now = Date.now()): StandingRow[] {
   const rows = GROUPS[group].map((team) => ({ team, w: 0, l: 0, diff: 0 }));
   const find = (t: string) => rows.find((r) => r.team === t);
   for (const m of MATCHES) {
-    if (m.stage !== "group" || m.group !== group || matchStatus(m, now) !== "final") continue;
+    if (m.stage !== "group" || m.group !== group || matchStatus(m, now) === "upcoming") continue;
     const away = find(m.away);
     const home = find(m.home);
     if (!away || !home) continue;
@@ -136,7 +141,7 @@ export function standings(group: GroupKey, now = Date.now()): StandingRow[] {
   }
   return rows
     .map((r, i) => ({ r, i }))
-    .sort((a, b) => b.r.w - a.r.w || b.r.diff - a.r.diff || a.i - b.i)
+    .sort((a, b) => b.r.w - a.r.w || a.r.l - b.r.l || b.r.diff - a.r.diff || a.i - b.i)
     .map(({ r }) => r);
 }
 
