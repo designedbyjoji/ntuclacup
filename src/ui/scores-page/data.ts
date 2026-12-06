@@ -2,10 +2,15 @@
  * 完整比分頁的資料：分組名單＋賽程（依章程，12/6 台大醫學體育館）
  * ─────────────────────────────────────────────────────────────
  * 📱 比賽當天（手機用 GitHub 改這個檔，存檔後 Vercel 約 1–2 分鐘更新）：
- *   ● 改比分：只改那一行最後的 score: { away: 客隊, home: 主隊 } 兩個數字。
- *     ⚠️ away＝卡片左邊（AWAY）、home＝卡片右邊（HOME）；這行前面是 home 先寫，別填反。
- *   ● 比賽狀態照表定時間自動切換：開打前顯示時間 → 開打後「比賽中 LIVE」→ 時段結束「已結束 FINAL」。
- *     比賽延誤或提早結束：在那一行加 status: "live" 或 status: "final" 強制指定（不需要時刪掉）。
+ *   ● 每一行最後面有兩個地方可以改，其他（尤其 time 時間）不要動：
+ *     status: "auto"               ← 比賽狀態（見下面）
+ *     score: { away: 0, home: 0 }  ← 比分；away＝卡片左邊（AWAY）、home＝卡片右邊（HOME）
+ *     ⚠️ 這行前面是 home 先寫，score 裡是 away 先寫，別填反。
+ *   ● status 可以填：
+ *     "auto"   照表定時間自動切換（開打前顯示時間 → 開打後「比賽中」→ 時段結束「已結束」）
+ *     "live"   強制顯示比賽中（紅框）  ← 比賽延誤、還沒打完時用
+ *     "final"  強制顯示已結束          ← 打完就改這個，戰績才會算進去
+ *     "upcoming" 強制顯示未開打
  *   ● 戰績表只算「已結束」的比賽；排名、晉級／淘汰標記都會自動更新。
  *   ● 四強抽籤後把「抽籤決定」改成隊名（抽籤沒辦法自動）。
  *   ● 冠亞賽、季殿賽的隊名不用改：四強打完（已結束、不是平手）會自動換成勝方／敗方。
@@ -39,8 +44,8 @@ export type Match = {
   away: string; // 客隊（卡片左邊）
   home: string; // 主隊（卡片右邊）
   score: { away: number; home: number };
-  /** 不寫＝照時間自動判斷；寫了就強制使用（"upcoming" 未開打、"live" 比賽中、"final" 已結束） */
-  status?: Status;
+  /** "auto"（或不寫）＝照時間自動判斷；其他＝強制使用（"upcoming" 未開打、"live" 比賽中、"final" 已結束） */
+  status?: Status | "auto";
 };
 
 export type Status = "upcoming" | "live" | "final";
@@ -51,19 +56,19 @@ export const SLOT_MINUTES = { group: 35, knockout: 30 };
 
 // ── 賽程（照時間排；同一時段場地甲在前）──
 export const MATCHES: Match[] = [
-  { time: "final", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", score: { away: 35, home: 13 } },
-  { time: "final", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", score: { away: 15, home: 32 } },
-  { time: "final", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", score: { away: 25, home: 19 } },
-  { time: "final", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", score: { away: 31, home: 25 } },
-  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", score: { away: 13, home: 5 } },
-  { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學", score: { away: 0, home: 0 } },
-  { time: "19:45", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁", score: { away: 0, home: 0 } },
-  { time: "19:45", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", score: { away: 0, home: 0 } },
-  { time: "20:20", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資", score: { away: 0, home: 0 } },
-  { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "抽籤決定", away: "抽籤決定", score: { away: 0, home: 0 } },
-  { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "抽籤決定", away: "抽籤決定", score: { away: 0, home: 0 } },
-  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方", score: { away: 0, home: 0 } },
-  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方", score: { away: 0, home: 0 } },
+  { time: "18:00", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", status: "final", score: { away: 35, home: 13 } },
+  { time: "18:00", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", status: "final", score: { away: 15, home: 32 } },
+  { time: "18:35", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", status: "final", score: { away: 25, home: 19 } },
+  { time: "18:35", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", status: "final", score: { away: 31, home: 25 } },
+  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", status: "auto", score: { away: 13, home: 5 } },
+  { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學", status: "auto", score: { away: 0, home: 0 } },
+  { time: "19:45", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁", status: "auto", score: { away: 0, home: 0 } },
+  { time: "19:45", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", status: "auto", score: { away: 0, home: 0 } },
+  { time: "20:20", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資", status: "auto", score: { away: 0, home: 0 } },
+  { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "抽籤決定", away: "抽籤決定", status: "auto", score: { away: 0, home: 0 } },
+  { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "抽籤決定", away: "抽籤決定", status: "auto", score: { away: 0, home: 0 } },
+  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方", status: "auto", score: { away: 0, home: 0 } },
+  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方", status: "auto", score: { away: 0, home: 0 } },
 ];
 
 // ── 卡片中間白色標籤的文字 ──
@@ -197,10 +202,13 @@ export function qualification(now = Date.now()): Record<string, Qualify> {
 /** 表定開打時間（臺灣時間）→ 毫秒 */
 export const startOf = (m: Match) => new Date(`${EVENT_DATE}T${m.time}:00+08:00`).getTime();
 
-/** 比賽狀態：有寫 status 就用它；否則照時間判斷 */
+/** 比賽狀態：status 不是 "auto" 就用它；否則照時間判斷 */
 export function matchStatus(m: Match, now = Date.now()): Status {
-  if (m.status) return m.status;
+  if (m.status && m.status !== "auto") return m.status;
+  // 保險：time 不小心被改成 "live" 這類字時，當成狀態用，不會整場壞掉
+  if (m.time === "upcoming" || m.time === "live" || m.time === "final") return m.time;
   const start = startOf(m);
+  if (Number.isNaN(start)) return "upcoming";
   if (now < start) return "upcoming";
   return now < start + SLOT_MINUTES[roundOf(m)] * 60_000 ? "live" : "final";
 }
