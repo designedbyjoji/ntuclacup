@@ -62,7 +62,8 @@ export default function MatchCard({ match, now, className = "" }: { match: Match
             <span className="tabular-nums" style={{ fontFamily: "'Noto Sans TC', sans-serif", fontWeight: 700, fontSize: "1.4em", letterSpacing: "0.1em", lineHeight: 1 }}>
               {match.time}
             </span>
-            {status !== "upcoming" && (
+            {/* time 欄位直接寫了 live／final 這類字時，時間位置已經顯示狀態，就不再重複加標籤 */}
+            {status !== "upcoming" && /^\d{1,2}:\d{2}$/.test(match.time) && (
               <span
                 className={`absolute left-full ml-[0.6em] flex items-center whitespace-nowrap ${live ? "text-white" : "text-white/60"}`}
                 style={{ gap: "0.4em", padding: live ? "0.25em 0.6em" : "0.25em 0", borderRadius: "0.3em", background: live ? RED : undefined, fontFamily: en ? delaFont : zhFont, fontWeight: en ? 400 : 700, fontSize: "0.8em", letterSpacing: "0.1em", lineHeight: 1.1 }}
