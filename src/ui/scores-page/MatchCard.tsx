@@ -4,7 +4,7 @@ import { STAGE_LABEL, courtName, matchStatus, teamName, type Match } from "./dat
 import { useLang } from "@/i18n";
 
 /**
- * 一張對戰卡：左客隊（AWAY）、中間 時間／賽別／場地、右主隊（HOME）；比分在各隊隊名下方
+ * 一張對戰卡：左客隊（AWAY）、中間 時間／賽別／場地、右主隊（HOME）；比分在各隊 AWAY／HOME 標籤下方
  * ─────────────────────────────────────────────────────────────
  * 狀態（照時間自動切換，見 data.ts），顯示在時間右邊：
  *   未開打＝只有時間（比分變淡）→ 比賽中＝紅色「比賽中」標籤＋紅框 → 已結束＝灰色「已結束」，輸的一方變淡。
@@ -92,7 +92,7 @@ export default function MatchCard({ match, now, className = "" }: { match: Match
   );
 }
 
-/** 隊伍：隊名 → 比分（未開打時變淡）→ AWAY／HOME 標籤 */
+/** 隊伍：隊名 → AWAY／HOME 標籤 → 比分（未開打時變淡） */
 function Team({ name, side, dim, score, pending }: { name: string; side: "away" | "home"; dim: boolean; score: number; pending: boolean }) {
   const away = side === "away";
   return (
@@ -108,14 +108,14 @@ function Team({ name, side, dim, score, pending }: { name: string; side: "away" 
       <span className="relative whitespace-nowrap text-white" style={{ fontFamily: zhFont, fontWeight: 700, fontSize: "1.4em", letterSpacing: "0.06em", lineHeight: 1.2 }}>
         {name}
       </span>
-      <span className={`relative tabular-nums ${pending ? "text-white/35" : "text-white"}`} style={{ fontFamily: delaFont, fontSize: "2em", letterSpacing: "0.04em", lineHeight: 1 }}>
-        {score}
-      </span>
       <span
         className="relative text-white"
         style={{ fontFamily: delaFont, fontSize: "1.05em", letterSpacing: "0.12em", lineHeight: 1, padding: "0.3em 0.75em 0.3em 0.87em", borderRadius: "0.2em", background: away ? BLUE : RED }}
       >
         {away ? "AWAY" : "HOME"}
+      </span>
+      <span className={`relative tabular-nums ${pending ? "text-white/35" : "text-white"}`} style={{ fontFamily: delaFont, fontSize: "2em", letterSpacing: "0.04em", lineHeight: 1 }}>
+        {score}
       </span>
     </div>
   );
