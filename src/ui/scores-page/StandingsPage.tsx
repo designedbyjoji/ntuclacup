@@ -7,6 +7,7 @@ import PageBackground from "../general/PageBackground";
 import StandingsCard from "./StandingsCard";
 import RoundHeading from "./RoundHeading";
 import { defaultRound, type Round } from "./data";
+import { useAutoRefresh, useNow } from "./live";
 
 /**
  * 「賽程戰績 › 球隊戰績」獨立頁面（/standings）
@@ -31,7 +32,9 @@ export default function StandingsPage() {
   const { lang } = useLang();
   const t = TEXT[lang];
   const brand = BRAND[lang];
-  const [round, setRound] = useState<Round>(defaultRound);
+  const now = useNow();
+  useAutoRefresh();
+  const [round, setRound] = useState<Round>(() => defaultRound());
   usePageTitle({ zh: pageTitle("zh", TEXT.zh.title), en: pageTitle("en", "Standings") });
 
   return (
@@ -44,7 +47,7 @@ export default function StandingsPage() {
           <RoundHeading title={t.title} round={round} onChange={setRound} />
 
           <div className="mt-8 sm:mt-12 grid gap-6 lg:mt-[clamp(1rem,3.5svh,3rem)] lg:min-h-0 lg:flex-1 lg:gap-9 lg:grid-cols-[1.42fr_1fr]">
-            <StandingsCard round={round} />
+            <StandingsCard round={round} now={now} />
             <div className="flex items-center justify-center rounded-[1.75rem] bg-black px-8 py-10 lg:min-h-0 lg:py-0">
               <img src={brand.logo} alt={brand.name} draggable={false} className="block h-auto max-h-[70%] w-[min(70%,380px)] select-none object-contain" />
             </div>

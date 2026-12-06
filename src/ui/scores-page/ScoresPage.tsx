@@ -6,7 +6,8 @@ import Header from "../general/Header";
 import PageBackground from "../general/PageBackground";
 import MatchCard from "./MatchCard";
 import RoundHeading from "./RoundHeading";
-import { defaultRound, matchesOf, type Round } from "./data";
+import { defaultRound, matchStatus, matchesOf, type Round } from "./data";
+import { useAutoRefresh, useNow } from "./live";
 
 /**
  * 「賽程戰績 › 即時比分」獨立頁面（/scores）
@@ -15,7 +16,8 @@ import { defaultRound, matchesOf, type Round } from "./data";
  * 小組賽全部填完比分後，進頁預設顯示次輪。
  * ● 手機：一欄，照時間排。
  * ● 電腦：兩欄，左欄場地甲、右欄場地乙，同一時段排在同一列（場地乙休息那格留空）。
- * ● 這一輪已有比賽填了比分時，一進頁就捲到下一場還沒打的比賽。
+ * ● 這一輪已有比賽結束時，一進頁就捲到第一場還沒結束的比賽（比賽中或下一場）。
+ * ● 比賽狀態每 15 秒依時間更新；網站有新版本（改了比分）會自動重新整理。
  * 賽程、比分都在 data.ts 改。
  */
 
@@ -34,14 +36,16 @@ export default function ScoresPage() {
   const listRef = useRef<HTMLOListElement>(null);
   const { lang } = useLang();
   const t = TEXT[lang];
-  const [round, setRound] = useState<Round>(defaultRound);
+  const now = useNow();
+  useAutoRefresh();
+  const [round, setRound] = useState<Round>(() => defaultRound());
   const matches = matchesOf(round);
   const brand = BRAND[lang];
   usePageTitle({ zh: pageTitle("zh", TEXT.zh.title), en: pageTitle("en", "Live Scores") });
 
   // 已經有比賽打完 → 捲到第一場還沒填比分的比賽（還沒開打時停在頁面最上面）
   useEffect(() => {
-    const next = matchesOf(defaultRound()).findIndex((m) => !m.score);
+    const next = matchesOf(defaultRound()).findIndex((m) => matchStatus(m) !== "final");
     if (next <= 0) return;
     const el = listRef.current?.children[next] as HTMLElement | undefined;
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET });
@@ -58,7 +62,7 @@ export default function ScoresPage() {
 
           <ol key={round} ref={listRef} aria-label={t.list} className="round-swap mt-8 sm:mt-12 grid gap-5 lg:mt-[clamp(1rem,3.5svh,3rem)] lg:grid-cols-2 lg:gap-x-8 lg:gap-y-6">
             {matches.map((m, i) => (
-              <MatchCard key={i} match={m} className={m.court === "場地甲" ? "lg:col-start-1" : "lg:col-start-2"} />
+              <MatchCard key={i} match={m} now={now} className={m.court === "場地甲" ? "lg:col-start-1" : "lg:col-start-2"} />
             ))}
           </ol>
 

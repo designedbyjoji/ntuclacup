@@ -8,7 +8,7 @@ import { useLang } from "@/i18n";
  * 戰績卡（STANDINGS）
  * ─────────────────────────────────────────────────────────────
  * round＝group（小組）：
- *   ● 從 data.ts 已填的比分自動算 W / L / +/-，依名次排列。
+ *   ● 從 data.ts「已結束」比賽的比分自動算 W / L / +/-，依名次排列（比賽中的不算）。
  *   ● 名次圓章：第 1 名紅「1」、第 2 名藍「2」、最後一名「E」（同晉級規則）。
  *   ● 底部 Switch 切換 A／B／C 組。
  * round＝knockout（次輪）：
@@ -38,7 +38,7 @@ const TEXT = {
 const GROUP_KEYS = Object.keys(GROUPS) as GroupKey[];
 const fmtDiff = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-export default function StandingsCard({ round = "group" }: { round?: Round }) {
+export default function StandingsCard({ round = "group", now = Date.now() }: { round?: Round; now?: number }) {
   const { lang } = useLang();
   const t = TEXT[lang];
   const [group, setGroup] = useState<GroupKey>("A");
@@ -52,7 +52,7 @@ export default function StandingsCard({ round = "group" }: { round?: Round }) {
             {TITLE[round]}
           </h2>
 
-          {knockout ? <FinalTable /> : <GroupTable group={group} />}
+          {knockout ? <FinalTable now={now} /> : <GroupTable group={group} now={now} />}
         </div>
       </div>
 
@@ -81,10 +81,10 @@ export default function StandingsCard({ round = "group" }: { round?: Round }) {
 }
 
 /** 小組賽：W / L / +/- 表 */
-function GroupTable({ group }: { group: GroupKey }) {
+function GroupTable({ group, now }: { group: GroupKey; now: number }) {
   const { lang } = useLang();
   const t = TEXT[lang];
-  const rows = standings(group);
+  const rows = standings(group, now);
 
   return (
     <table className="w-full border-collapse" style={{ marginTop: "2.2em" }}>
@@ -124,10 +124,10 @@ function GroupTable({ group }: { group: GroupKey }) {
 }
 
 /** 次輪：冠軍／亞軍／季軍／殿軍 */
-function FinalTable() {
+function FinalTable({ now }: { now: number }) {
   const { lang } = useLang();
   const t = TEXT[lang];
-  const ranking = finalRanking();
+  const ranking = finalRanking(now);
 
   return (
     <table className="standings-swap w-full border-collapse" style={{ marginTop: "2em" }}>

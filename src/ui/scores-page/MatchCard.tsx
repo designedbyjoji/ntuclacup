@@ -1,12 +1,13 @@
 import imgBuilding from "@/imports/rules/Building.svg?url";
 import { BLUE, RED, delaFont, zhFont } from "../rules-page/shared";
-import { STAGE_LABEL, courtName, teamName, type Match } from "./data";
+import { STAGE_LABEL, courtName, matchStatus, teamName, type Match } from "./data";
 import { useLang } from "@/i18n";
 
 /**
- * 一張對戰卡：左客隊（AWAY）、中間時間／賽別／場地、右主隊（HOME）
+ * 一張對戰卡：左客隊（AWAY）、中間 狀態／比分／賽別／場地、右主隊（HOME）
  * ─────────────────────────────────────────────────────────────
- * 填了比分之後，時間換成「客 : 主」比分，輸的一方變淡。
+ * 狀態（照時間自動切換，見 data.ts）：
+ *   未開打＝表定時間（比分變淡）→ 比賽中＝紅色 LIVE 標籤＋紅框 → 已結束＝FINAL，輸的一方變淡。
  * 用 em 排版，依卡片寬度等比例縮放（卡片寬 = 44em）。
  */
 
@@ -15,15 +16,22 @@ import { useLang } from "@/i18n";
 // ══════════════════════════════════════════════════════════════════
 const BUILDING_OPACITY = 0.22; // 隊名後面小建築的透明度
 const LOSER_OPACITY = 0.45;    // 比賽結束後輸球隊伍的亮度
+const STATUS_TEXT = {
+  zh: { live: "比賽中", final: "已結束" },
+  en: { live: "LIVE", final: "FINAL" },
+};
 // ══════════════════════════════════════════════════════════════════
 
 /** className：加在外層 <li>（例如電腦版指定放哪一欄） */
-export default function MatchCard({ match, className = "" }: { match: Match; className?: string }) {
+export default function MatchCard({ match, now, className = "" }: { match: Match; now: number; className?: string }) {
   const { lang } = useLang();
   const en = lang === "en";
   const { score } = match;
-  const awayLost = !!score && score.away < score.home;
-  const homeLost = !!score && score.home < score.away;
+  const status = matchStatus(match, now);
+  const live = status === "live";
+  const final = status === "final";
+  const awayLost = final && score.away < score.home;
+  const homeLost = final && score.home < score.away;
   const label = STAGE_LABEL[match.stage];
   const away = teamName(match.away, lang);
   const home = teamName(match.home, lang);
@@ -36,28 +44,34 @@ export default function MatchCard({ match, className = "" }: { match: Match; cla
     : match.stage === "semi" ? [en ? label.en : "", match.code].filter(Boolean).join(" ")
     : match.code ?? label.en;
   const a11y = en
-    ? `${match.time} ${court}: ${tag}, ${away} (away) vs ${home} (home)${score ? `, score ${score.away}–${score.home}` : ""}`
-    : `${match.time} ${court}：${label.zh}${tag ? ` ${tag}` : ""}，${away}（客）對 ${home}（主）${score ? `，比分 ${score.away} 比 ${score.home}` : ""}`;
+    ? `${match.time} ${court}: ${tag}, ${away} (away) vs ${home} (home)${status === "upcoming" ? "" : `, ${STATUS_TEXT.en[status]} ${score.away}–${score.home}`}`
+    : `${match.time} ${court}：${label.zh}${tag ? ` ${tag}` : ""}，${away}（客）對 ${home}（主）${status === "upcoming" ? "" : `，${STATUS_TEXT.zh[status]} ${score.away} 比 ${score.home}`}`;
 
   return (
     <li className={`[container-type:inline-size] ${className}`}>
       <article
-        className="grid w-[44em] grid-cols-[13em_1fr_13em] items-center rounded-[1.4em] border-2 border-white/90 [font-size:calc(100cqw/44)]"
-        style={{ height: "11.2em", padding: "0 0.6em" }}
+        className="grid w-[44em] grid-cols-[13em_1fr_13em] items-center rounded-[1.4em] border-2 transition-colors duration-500 [font-size:calc(100cqw/44)]"
+        style={{ height: "11.2em", padding: "0 0.6em", borderColor: live ? RED : "rgba(255,255,255,0.9)", boxShadow: live ? `0 0 1.6em ${RED}66` : undefined }}
         aria-label={a11y}
       >
         <Team name={away} side="away" dim={awayLost} />
 
-        <div className="flex flex-col items-center text-white" style={{ gap: "0.9em" }}>
-          {score ? (
-            <span className="tabular-nums" style={{ fontFamily: delaFont, fontSize: "1.45em", letterSpacing: "0.08em", lineHeight: 1 }}>
-              {score.away} : {score.home}
+        <div className="flex flex-col items-center text-white" style={{ gap: "0.6em" }}>
+          {/* 狀態列：未開打＝時間；比賽中＝紅色 LIVE；已結束＝FINAL */}
+          {live ? (
+            <span className="flex items-center text-white" style={{ gap: "0.45em", padding: "0.25em 0.7em", borderRadius: "0.3em", background: RED, fontFamily: en ? delaFont : zhFont, fontWeight: en ? 400 : 700, fontSize: "0.95em", letterSpacing: "0.12em", lineHeight: 1.1 }}>
+              <span aria-hidden className="match-live-dot block rounded-full bg-white" style={{ width: "0.5em", height: "0.5em" }} />
+              {STATUS_TEXT[lang].live}
             </span>
           ) : (
-            <span className="tabular-nums" style={{ fontFamily: "'Noto Sans TC', sans-serif", fontWeight: 700, fontSize: "1.4em", letterSpacing: "0.1em", lineHeight: 1 }}>
-              {match.time}
+            <span className={`tabular-nums ${final ? "text-white/60" : ""}`} style={{ fontFamily: final && en ? delaFont : "'Noto Sans TC', sans-serif", fontWeight: 700, fontSize: final ? "0.95em" : "1.15em", letterSpacing: "0.1em", lineHeight: 1.1, padding: "0.25em 0" }}>
+              {final ? STATUS_TEXT[lang].final : match.time}
             </span>
           )}
+          {/* 比分：客 : 主（未開打時變淡） */}
+          <span className={`tabular-nums ${status === "upcoming" ? "text-white/35" : ""}`} style={{ fontFamily: delaFont, fontSize: "2.1em", letterSpacing: "0.08em", lineHeight: 1 }}>
+            {score.away} : {score.home}
+          </span>
           <span className="flex items-baseline whitespace-nowrap bg-white text-black" style={{ gap: "0.4em", padding: "0.4em 0.9em", borderRadius: "0.35em", fontSize: "1.3em", lineHeight: 1.15 }}>
             {zhLabel && <span style={{ fontFamily: zhFont, fontWeight: 700 }}>{zhLabel}</span>}
             {tag && <span style={{ fontFamily: delaFont, letterSpacing: "0.02em" }}>{tag}</span>}
@@ -69,6 +83,11 @@ export default function MatchCard({ match, className = "" }: { match: Match; cla
 
         <Team name={home} side="home" dim={homeLost} />
       </article>
+      <style>{`
+        @keyframes matchLiveDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+        .match-live-dot { animation: matchLiveDot 1.4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .match-live-dot { animation: none; } }
+      `}</style>
     </li>
   );
 }

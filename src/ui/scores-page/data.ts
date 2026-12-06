@@ -1,9 +1,14 @@
 /**
  * 完整比分頁的資料：分組名單＋賽程（依章程，12/6 台大醫學體育館）
  * ─────────────────────────────────────────────────────────────
- * 比賽打完後，在那場比賽填上 score: { away: 客隊分數, home: 主隊分數 }，
- * 卡片就會從「時間」換成比分，右邊戰績表（W / L / +/-）也會自動算好。
- * 次輪的隊伍抽籤後，直接把 away / home 改成隊名即可。
+ * 📱 比賽當天（手機用 GitHub 改這個檔，存檔後 Vercel 約 1–2 分鐘更新）：
+ *   ● 改比分：只改那一行最後的 score: { away: 客隊, home: 主隊 } 兩個數字。
+ *     ⚠️ away＝卡片左邊（AWAY）、home＝卡片右邊（HOME）；這行前面是 home 先寫，別填反。
+ *   ● 比賽狀態照表定時間自動切換：開打前顯示時間 → 開打後「比賽中 LIVE」→ 時段結束「已結束 FINAL」。
+ *     比賽延誤或提早結束：在那一行加 status: "live" 或 status: "final" 強制指定（不需要時刪掉）。
+ *   ● 戰績表只算「已結束」的比賽。
+ *   ● 四強抽籤後把「抽籤決定」改成隊名；四強打完把「四強賽 G1 勝方」等改成隊名。
+ *   ● 每改一次就檢查網站有沒有更新；少一個逗號或括號，Vercel 會部署失敗（網站停在上一版）。
  * 英文版：隊名、場地照下面 TEAM_EN、COURT_EN 對照表翻譯（沒寫在表裡的隊名就直接顯示中文）。
  */
 
@@ -32,24 +37,32 @@ export type Match = {
   code?: string;
   away: string; // 客隊（卡片左邊）
   home: string; // 主隊（卡片右邊）
-  score?: { away: number; home: number };
+  score: { away: number; home: number };
+  /** 不寫＝照時間自動判斷；寫了就強制使用（"upcoming" 未開打、"live" 比賽中、"final" 已結束） */
+  status?: Status;
 };
+
+export type Status = "upcoming" | "live" | "final";
+
+// ── 比賽日期（臺灣時間）與每場佔用的時段長度（分鐘）：表定時間＋這麼久之後算「已結束」──
+export const EVENT_DATE = "2026-12-06";
+export const SLOT_MINUTES = { group: 35, knockout: 30 };
 
 // ── 賽程（照時間排；同一時段場地甲在前）──
 export const MATCHES: Match[] = [
-  { time: "18:00", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪" },
-  { time: "18:00", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死" },
-  { time: "18:35", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪" },
-  { time: "18:35", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學" },
-  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8" },
-  { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學" },
-  { time: "19:45", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁" },
-  { time: "19:45", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類" },
-  { time: "20:20", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資" },
-  { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "抽籤決定", away: "抽籤決定" },
-  { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "抽籤決定", away: "抽籤決定" },
-  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方" },
-  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方" },
+  { time: "18:00", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "中文鐵匠鋪", score: { away: 0, home: 0 } },
+  { time: "18:00", court: "場地乙", stage: "group", group: "A", home: "日文圖資", away: "蒿吐露死", score: { away: 0, home: 0 } },
+  { time: "18:35", court: "場地甲", stage: "group", group: "B", home: "GTA8", away: "中文鐵匠鋪", score: { away: 0, home: 0 } },
+  { time: "18:35", court: "場地乙", stage: "group", group: "C", home: "外文人類", away: "地理哲學", score: { away: 0, home: 0 } },
+  { time: "19:10", court: "場地甲", stage: "group", group: "B", home: "新北國王張子思", away: "GTA8", score: { away: 0, home: 0 } },
+  { time: "19:10", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "地理哲學", score: { away: 0, home: 0 } },
+  { time: "19:45", court: "場地甲", stage: "group", group: "A", home: "蒿吐露死", away: "得勁", score: { away: 0, home: 0 } },
+  { time: "19:45", court: "場地乙", stage: "group", group: "C", home: "那台大機械", away: "外文人類", score: { away: 0, home: 0 } },
+  { time: "20:20", court: "場地甲", stage: "group", group: "A", home: "得勁", away: "日文圖資", score: { away: 0, home: 0 } },
+  { time: "20:55", court: "場地甲", stage: "semi", code: "G1", home: "抽籤決定", away: "抽籤決定", score: { away: 0, home: 0 } },
+  { time: "20:55", court: "場地乙", stage: "semi", code: "G2", home: "抽籤決定", away: "抽籤決定", score: { away: 0, home: 0 } },
+  { time: "21:25", court: "場地甲", stage: "final", home: "四強賽 G1 勝方", away: "四強賽 G2 勝方", score: { away: 0, home: 0 } },
+  { time: "21:25", court: "場地乙", stage: "third", home: "四強賽 G1 敗方", away: "四強賽 G2 敗方", score: { away: 0, home: 0 } },
 ];
 
 // ── 卡片中間白色標籤的文字 ──
@@ -100,12 +113,12 @@ export const courtName = (court: Match["court"], lang: Lang) => (lang === "en" ?
 
 export type StandingRow = { team: string; w: number; l: number; diff: number };
 
-/** 依已填比分的小組賽算戰績：勝場多的在前，同勝場比淨勝分，再相同維持名單順序 */
-export function standings(group: GroupKey): StandingRow[] {
+/** 依「已結束」小組賽的比分算戰績：勝場多的在前，同勝場比淨勝分，再相同維持名單順序 */
+export function standings(group: GroupKey, now = Date.now()): StandingRow[] {
   const rows = GROUPS[group].map((team) => ({ team, w: 0, l: 0, diff: 0 }));
   const find = (t: string) => rows.find((r) => r.team === t);
   for (const m of MATCHES) {
-    if (m.stage !== "group" || m.group !== group || !m.score) continue;
+    if (m.stage !== "group" || m.group !== group || matchStatus(m, now) !== "final") continue;
     const away = find(m.away);
     const home = find(m.home);
     if (!away || !home) continue;
@@ -126,15 +139,26 @@ export type Round = "group" | "knockout";
 export const roundOf = (m: Match): Round => (m.stage === "group" ? "group" : "knockout");
 export const matchesOf = (round: Round) => MATCHES.filter((m) => roundOf(m) === round);
 
-/** 進頁時預設顯示哪一輪：小組賽全部填完比分後，自動改成次輪 */
-export const defaultRound = (): Round =>
-  MATCHES.every((m) => roundOf(m) !== "group" || m.score) ? "knockout" : "group";
+/** 表定開打時間（臺灣時間）→ 毫秒 */
+export const startOf = (m: Match) => new Date(`${EVENT_DATE}T${m.time}:00+08:00`).getTime();
 
-/** 冠亞季殿：從冠亞賽、季殿賽的比分算出（還沒填比分的名次是 null） */
-export function finalRanking(): (string | null)[] {
+/** 比賽狀態：有寫 status 就用它；否則照時間判斷 */
+export function matchStatus(m: Match, now = Date.now()): Status {
+  if (m.status) return m.status;
+  const start = startOf(m);
+  if (now < start) return "upcoming";
+  return now < start + SLOT_MINUTES[roundOf(m)] * 60_000 ? "live" : "final";
+}
+
+/** 進頁時預設顯示哪一輪：小組賽全部結束後，自動改成次輪 */
+export const defaultRound = (now = Date.now()): Round =>
+  MATCHES.every((m) => roundOf(m) !== "group" || matchStatus(m, now) === "final") ? "knockout" : "group";
+
+/** 冠亞季殿：從冠亞賽、季殿賽的比分算出（還沒結束或平手的名次是 null） */
+export function finalRanking(now = Date.now()): (string | null)[] {
   const result = (stage: Match["stage"]) => {
     const m = MATCHES.find((x) => x.stage === stage);
-    if (!m?.score || m.score.home === m.score.away) return [null, null];
+    if (!m || matchStatus(m, now) !== "final" || m.score.home === m.score.away) return [null, null];
     return m.score.home > m.score.away ? [m.home, m.away] : [m.away, m.home];
   };
   return [...result("final"), ...result("third")];
