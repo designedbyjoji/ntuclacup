@@ -68,7 +68,7 @@ export const MATCHES: Match[] = [
   { time: "final", court: "場地甲", stage: "semi", code: "G1", home: "得勁", away: "外文人類", status: "final", score: { away: 11, home: 26 } },
   { time: "final", court: "場地乙", stage: "semi", code: "G2", home: "新北國王張子思", away: "日文圖資", status: "auto", score: { away: 19, home: 39 } },
   { time: "live", court: "場地甲", stage: "final", home: "得勁", away: "新北國王張子思", status: "auto", score: { away: 0, home: 0 } },
-  { time: "live", court: "場地乙", stage: "third", home: "外文人類", away: "日文圖資", status: "auto", score: { away: 3, home: 0 } },
+  { time: "live", court: "場地乙", stage: "third", home: "外文人類", away: "日文圖資", status: "auto", score: { away: 6, home: 0 } },
 ];
 
 // ── 卡片中間白色標籤的文字 ──
